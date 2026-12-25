@@ -8,7 +8,7 @@ Short Libyco-Amazigh (Libyco-Berber) inscriptions are written without vowels and
 
 ### [Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)
 
-You give it the signs of an inscription, and it returns a table of candidate readings to check. It is free, needs no account and runs in your browser: your image and your text are not sent anywhere. To try it, download the [example drawing](docs/example-drawing.png), or select **Load the Tazzarine example** on the page.
+You give it the signs of an inscription, and it returns a table of candidate readings to check. It is free, needs no account and runs in your browser: your image and your text are not sent anywhere. To try it, download the [example drawing](docs/example-drawing.png), or select **Load the Tazzarine example** on the page, which opens the drawing with its signs already numbered.
 
 **1. Load a drawing.** The site finds the signs, numbers them on the image and writes them line by line. Vertical lines are read from bottom to top, horizontal lines from right to left. For a Tuareg text, open the **Tuareg** sign table first. On a busy page, use **Find in an area only** and drag a rectangle around the signs.
 
@@ -20,7 +20,7 @@ You give it the signs of an inscription, and it returns a table of candidate rea
 
 ![The table of Tuareg letters](docs/guide/2-sign-tables.png)
 
-**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, both, or Tuareg. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
+**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, both, or Tuareg: Niger, Mali, or all regions together. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
 
 ![The search options](docs/guide/3-options.png)
 
@@ -47,7 +47,8 @@ You give it the signs of an inscription, and it returns a table of candidate rea
 
 - **It does not translate.** Every reading needs a specialist.
 - **It cannot read most photos of rock.** It finds signs in clean drawings and tracings, and knows 22 of the 83 signs. With a photo, enter the signs yourself while the image stays beside the text.
-- **Its Tuareg is small.** It searches Tamajaq of Niger only, with about 10,000 word forms against about 97,000 for Southern and Central Tamazight. Its meanings are mostly in French, and about a third are missing.
+- **Its Tuareg is small.** It has about 10,000 word forms from Niger and 5,000 from Mali, against about 97,000 for Southern and Central Tamazight. The Ahaggar and the Aïr have only a few dozen words each. Meanings from Niger are mostly in French. Most words from Mali have no meaning, and those marked ≈ are automatic guesses.
+- **The language you choose changes the comparison with chance.** With the Tazzarine example and all reading orders, p = 0.035 with the words of Niger, 0.64 with those of Mali and 0.12 with both. The first result alone would look like a match. Choose the language before you see results.
 - **A search takes at most 40 signs.** Search a longer text line by line.
 
 ## Contents

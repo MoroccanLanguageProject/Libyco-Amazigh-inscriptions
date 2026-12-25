@@ -24,4 +24,4 @@ Meanings of the most frequent words were written for this project. The others we
 - "In one list only" means that the word was not found in the other dictionary. It may still exist in that form of Amazigh.
 - Only the Southern dictionary has example sentences. Word frequencies and word pairs therefore come from Southern Tamazight, also when Central Tamazight is chosen.
 
-This model differs from the one in the paper: its Tuareg is a separate, smaller model in [`tuareg/`](tuareg/) with its own licence, and it leaves out one of the paper's two Central Tamazight dictionaries.
+This model differs from the one in the paper: its Tuareg is in two separate, smaller models, [`tuareg/`](tuareg/) for Niger and [`tuareg_west/`](tuareg_west/) for Mali, each with its own licence, and it leaves out one of the paper's two Central Tamazight dictionaries.

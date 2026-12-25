@@ -1,8 +1,8 @@
 "use strict";
 const $ = id => document.getElementById(id), up = s => s.toUpperCase(), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight", tuareg: "Tuareg (Tamajaq)" },
+const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight", tuareg_all: "Tuareg of all regions covered", tuareg_west: "Tuareg of Mali, the Ahaggar and the Aïr", tuareg: "Tuareg of Niger (Tamajaq)" },
   // the licence asks for this text wherever words of the dictionary are shared
-  TUAREG_NOTICE = "Tuareg words: resource derived from the dictionary dilaf_tmh_fra_v1.3.xml, hosted by the website DiLAF, www.dilaf.org (Soutéba, Dictionnaire tamajaq-français, 2007), CC BY-NC-SA 2.0, changed. The Tuareg words and meanings may be shared only under the same licence, and not for commercial use", CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
+  TUAREG_NOTICE = "Tuareg words: resource derived from the dictionary dilaf_tmh_fra_v1.3.xml, hosted by the website DiLAF, www.dilaf.org (Soutéba, Dictionnaire tamajaq-français, 2007), CC BY-NC-SA 2.0, changed. The Tuareg words and meanings may be shared only under the same licence, and not for commercial use", WEST_NOTICE = "Tuareg words of Mali: from the Tamasheq sentences of OLDI Seed (NLLB Team and Open Language Data Initiative), CC BY-SA 4.0, changed. Words of the Ahaggar and the Aïr: ASJP Database, Numeral Systems of the World's Languages (CC BY 4.0) and Wiktionary (CC BY-SA 4.0). Meanings with ≈ were found automatically from the English translation and are often wrong", CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
 const COLUMNS = [["id", "No."], ["reading", "Reading"], ["meaning", "Word by word"], ["cut", "Division of the signs"], ["share", "Weight in its list"], ["change", "Changes to the text entered"], ["found", "Word list"], ["other", "Other words for the same signs"], ["similar", "Similar known names"], ["verdict", "Verdict"], ["note", "Note"]];
 let state = { name: "", lines: [[], []], table: "old", mine: {} }, turned = false, line = 0, sel = null, result = null, tab = null, ran = "", job = 0, ready = false, busy = false;
 
@@ -70,7 +70,13 @@ $("turn").onclick = () => { turned = !turned; keyboard(); };
 $("letters").append(...CONSONANTS.map(c => el("button", { type: "button", textContent: up(c), title: SOUND[c] || "", onclick: () => add(fromLetter(c)) })));
 $("addLine").onclick = () => { state.lines.push([]); line = state.lines.length - 1; changed(); };
 $("clear").onclick = () => { if (!state.lines.some(l => l.length) || confirm("Clear the whole text?")) { state = { ...state, name: "", lines: [[], []] }; line = 0; changed(); } };
-$("example").onclick = () => { if (state.lines.some(l => l.length) && !confirm("Replace the current text with the Tazzarine example?")) return; state = { name: EXAMPLE.name, table: "old", mine: {}, lines: [] }; state.lines = EXAMPLE.lines.map(l => l.map(id => fromSign(id))); turned = false; line = 0; keyboard(); changed(); };
+$("example").onclick = async () => {
+  if (state.lines.some(l => l.length) && !confirm("Replace the current text with the Tazzarine example?")) return;
+  let image = false; try { const r = await fetch(EXAMPLE.image + "?v=5"); image = r.ok && await openImage(await r.blob()); } catch (e) { /* the text alone is still useful */ }
+  if (!image) $("removeImage").onclick();
+  state = { name: EXAMPLE.name, table: "old", mine: {}, lines: [] }; state.lines = EXAMPLE.lines.map((l, i) => l.map((id, j) => ({ ...fromSign(id), ...(image ? { box: [...EXAMPLE.boxes[i][j]] } : {}) }))); turned = false; line = 0; keyboard(); changed();
+  if (image) tell("Tazzarine, southern Morocco. Our own drawing, after Pichler and Rodrigue (2003). Two lines, read from bottom to top. Select a box to change its sign."); else say("The example text is open, but its image could not be loaded.");
+};
 
 // ---- open and save ----
 function download(name, blob) { const a = el("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
@@ -93,11 +99,14 @@ const tell = (t, bad) => { $("found").textContent = t; $("found").classList.togg
 function refresh() { $("photo").src = picture.toDataURL("image/jpeg", .92); img = { zoom: 1, x: 0, y: 0 }; $("zoom").value = 1; fit(); place(); }
 function forget() { state.lines.flat().forEach(s => delete s.box); drawBoxes(); }
 function canvas(w, h, f) { const c = el("canvas", { width: Math.round(w), height: Math.round(h) }), x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); f(x, c); return c; }
-async function show(f) {
-  if (!f) return; const url = URL.createObjectURL(f), i = new Image();
-  try { i.src = url; await i.decode(); } catch (e) { $("finder").hidden = false; tell("This file could not be opened as an image. Use a JPG or PNG.", true); return; } finally { URL.revokeObjectURL(url); }
+async function openImage(f) { // true if the image is open
+  const url = URL.createObjectURL(f), i = new Image();
+  try { i.src = url; await i.decode(); } catch (e) { $("finder").hidden = false; tell("This file could not be opened as an image. Use a JPG or PNG.", true); return false; } finally { URL.revokeObjectURL(url); }
   const k = Math.min(1, 2400 / Math.max(i.naturalWidth, i.naturalHeight)); picture = canvas(i.naturalWidth * k, i.naturalHeight * k, (x, c) => x.drawImage(i, 0, 0, c.width, c.height));
-  forget(); $("frame").hidden = false; $("pick").hidden = true; $("imageTools").hidden = $("finder").hidden = false; stage.classList.add("full"); refresh();
+  forget(); $("frame").hidden = false; $("pick").hidden = true; $("imageTools").hidden = $("finder").hidden = false; stage.classList.add("full"); refresh(); return true;
+}
+async function show(f) {
+  if (!f || !await openImage(f)) return;
   if (state.lines.some(l => l.length)) tell("You already have a text, so it was kept. Select Find the signs to replace it."); else find();
 }
 function find(part) { // part: [x, y, w, h] of the image to look at, from 0 to 1
@@ -148,7 +157,7 @@ function why() {
 }
 function gate() { const w = why(); $("run").disabled = !!w || busy; if (!busy) say(w); }
 $("confirm").onchange = gate; document.querySelectorAll(".options input,.options select").forEach(i => i.addEventListener("change", () => { gate(); if (result) $("stale").hidden = ran === key(); })); $("nameShare").oninput = e => $("nameOut").textContent = e.target.value + "%";
-const worker = new Worker("worker.js?v=4"); let asked = "";
+const worker = new Worker("worker.js?v=5"); let asked = "";
 worker.onerror = () => { busy = false; say("The search could not start. Reload the page and try again.", true); };
 worker.onmessage = ({ data: m }) => {
   if (m.type === "ready") { ready = true; gate(); return; }
@@ -187,13 +196,14 @@ function drawResults() {
 // ---- export ----
 const signsText = () => result.lines.map((l, i) => `Line ${i + 1}: ` + l.map(s => { const v = share(s.values); return v.length > 1 ? "(" + v.map(q => (q[0] ? up(q[0]) : "not read") + " " + Math.round(q[1] * 100) + "%").join(" / ") + ")" : label(v[0][0]); }).join(" "));
 const optionText = () => { const o = result.options; return [`Kinds of text: ${o.cases.map(c => CASES[c].toLowerCase()).join(", ")}`, `Language: ${LANGS[o.language]}`, `Reading order: ${o.directions === "all" ? "all directions and line orders" : "as entered"}`, `Words over a line end: ${{ both: "not sure", yes: "allowed", no: "not allowed" }[o.crossing]}`, `Share of names in mixed texts: ${Math.round(o.nameShare * 100)}%`]; };
+const notices = () => ({ tuareg: [TUAREG_NOTICE], tuareg_west: [WEST_NOTICE], tuareg_all: [TUAREG_NOTICE, WEST_NOTICE] })[result.options.language] || [];
 const allRows = () => result.options.cases.flatMap(k => result.cases[k].rows.map(r => ({ ...r, kind: CASES[k], ...(result.review[r.id] || {}) })));
 const fileName = x => (state.name ? state.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" : "") + "candidate-readings." + x;
 $("csv").onclick = () => {
   // a cell that starts like a formula is kept as text by spreadsheet programs
   const q = v => { v = String(v ?? ""); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const rows = [["Kind of text", ...COLUMNS.map(c => c[1])], ...allRows().map(r => [r.kind, ...COLUMNS.map(([k]) => k === "share" ? r.share.toFixed(5) : r[k])])];
-  if (result.options.language === "tuareg") rows.push([], [TUAREG_NOTICE + "."]);
+  notices().forEach(t => rows.push([], [t + "."]));
   download(fileName("csv"), new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
 };
 const script = src => new Promise((ok, no) => { const s = el("script", { src, onload: ok, onerror: () => no(new Error("load")) }); document.head.append(s); });
@@ -219,7 +229,7 @@ $("pdf").onclick = async () => {
         styles: { font: "DejaVu", fontSize: 7, cellPadding: 1.3, lineColor: [205, 211, 222], lineWidth: .1, textColor: [23, 32, 47], overflow: "linebreak" }, headStyles: { fillColor: [38, 60, 128], textColor: 255, fontStyle: "bold" }, columnStyles: Object.fromEntries(C.map(([c, w], i) => [i, { cellWidth: w, fontStyle: c === "reading" ? "bold" : "normal", halign: c === "share" ? "right" : "left" }])), theme: "grid", rowPageBreak: "avoid" });
       y = doc.lastAutoTable.finalY + 9;
     }
-    if (result.options.language === "tuareg") put(TUAREG_NOTICE + ".", 7.5); put("The weight compares the rows of one list only. It is not the chance of being right. Capital letters are possible names, given by their consonants.", 7.5);
+    notices().forEach(t => put(t + ".", 7.5)); put("The weight compares the rows of one list only. It is not the chance of being right. Capital letters are possible names, given by their consonants.", 7.5);
     const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i).setFont("DejaVu", "normal").setFontSize(7); doc.text(`Page ${i} of ${n}`, 285, 204, { align: "right" }); doc.text("moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions", 12, 204); }
     download(fileName("pdf"), doc.output("blob"));
   } catch (e) { pdfReady = undefined; say("The PDF could not be made. Try again, or export the CSV.", true); }

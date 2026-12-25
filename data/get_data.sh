@@ -14,6 +14,9 @@ get Lakhouane-Mehdi_awal-dictionary-source Lakhouane-Mehdi/awal-dictionary-sourc
 get agnagay_Amazigh-conjugation-dataset agnagay/Amazigh-conjugation-dataset 2b7c7913871d3725f973c669005dd0c55f815701
 get tq_Tamajaq-Ontolex-Project_JehadOumer JehadOumer/Tamajaq-Ontolex-Project 328f4d093735917d3aa792968d4b484da88ca3aa
 get tq_Tamasheq-English-French_mmorrisj mmorrisj/Tamasheq-English-French a74ea1546bdd741c458de68ab76eba233dc595f6
+# OLDI Seed: the files are in the history of the archived repository
+get oldi_seed_repository openlanguagedata/seed 45849676b869d0d724e43d33aa01ec8899ff62f7
+mkdir -p oldi_seed; for f in taq_Latn eng_Latn; do cp "oldi_seed_repository/seed/$f" "oldi_seed/$f.txt"; done
 B=tq_Tamasheq-English-French_mmorrisj/bible-data
 [ -d bt_x ] || unzip -q $B/bible-tamasheq.zip -d bt_x
 [ -d bh_x ] || unzip -q $B/bible-tamahaq.zip -d bh_x

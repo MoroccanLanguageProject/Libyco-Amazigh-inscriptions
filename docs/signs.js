@@ -105,5 +105,7 @@ const TABLES = [
 const CONSONANTS = ["b", "c", "d", "ḍ", "f", "g", "ɣ", "h", "j", "k", "l", "m", "n", "q", "r", "s", "ṣ", "t", "ṭ", "w", "x", "y", "z", "ẓ"];
 const JOINED = ["bt", "lt", "mt", "nt", "rt", "st", "wt", "nd", "ng", "nk", "ns", "nz"];
 const SOUND = { c: "sh", "ɣ": "gh", x: "kh", j: "zh", q: "q, deep k" };
-const EXAMPLE = { name: "Tazzarine", lines: [["vee", "cross", "stroke", "cross", "angle", "circle", "pairAcross"], ["vee", "stroke", "cross", "pairAlong", "circle", "stroke", "square"]] };
+const EXAMPLE = { name: "Tazzarine", lines: [["vee", "cross", "stroke", "cross", "angle", "circle", "pairAcross"], ["vee", "stroke", "cross", "pairAlong", "circle", "stroke", "square"]],
+  image: "example-drawing.png", // our own drawing, not the published figure
+  boxes: [[[0.1588,0.821,0.1187,0.117],[0.1613,0.703,0.1187,0.099],[0.1487,0.64,0.1288,0.014],[0.1338,0.492,0.1388,0.106],[0.1713,0.338,0.1125,0.113],[0.2437,0.224,0.1075,0.087],[0.31,0.127,0.12,0.087]],[[0.475,0.778,0.1363,0.139],[0.5088,0.685,0.115,0.032],[0.5225,0.548,0.1237,0.098],[0.57,0.406,0.1,0.109],[0.6288,0.295,0.1,0.079],[0.6963,0.242,0.0775,0.049],[0.7312,0.137,0.125,0.1]]] };
 // ----------------------------------------

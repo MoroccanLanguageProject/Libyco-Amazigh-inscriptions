@@ -1,0 +1,12 @@
+# Short word lists of other Tuareg regions: word=meaning. Written by hand from the sources named in docs/model/tuareg_west/README.md.
+# Ahaggar, Algeria (Tamahaq)
+nək=I; nəkkənid=we; iyən=one; əssin=two; kəraḍ=three; okkoẓ=four; səmmus=five; səḍis=six; əssa=seven; əttam=eight; təẓẓa=nine; maraw=ten; aggim=thousand; awadəm=person, human
+asulmay=fish; eydi=dog; tilik=louse; ašək=tree; afraw=leaf; aləm=skin; ahni=blood; aɣas=bone; isək=horn; tamazzuk=ear; tit=eye; tinhar=nose; esen=tooth; iləs=tongue; afud=knee
+afus=hand; ifəf=breast; əsu=to drink; ənəy=to see; əsəl=to hear; as=to come; tafuk=sun; atri=star; aman=water; tahunt=stone; ablal=stone; təmse=fire; timəs=fire; abarəqa=path; adrar=mountain
+ehəḍ=night; aynay=new; isəm=name; ehən=tent; muhəd=(name of a) man; uhal=to travel
+# Aïr, Niger (Tayart)
+nəkkəni=we; əyyan=one; əššin=two; karaḍ=three; əkkoẓ=four; əttamət=eighty; agim=thousand; awedan=person; kifi=fish; iji=dog; ešek=tree; elam=skin; ezni=blood; eɣas=bone; isək=horn; ešen=tooth
+əfud=knee; əfus=hand; efaf=breast; təfuk=sun; təwint=stone; tarayt=path; azaɣər=plain; iynay=new
+# Mali and Burkina Faso (Tamasheq)
+nak=I; kay=you; nakkanid=we; iyan=one; əsin=two; kəraḍ=three; akkoẓ=four; səmmos=five; marawe=ten; eman=fish; edi=dog; emaɣt=tree; ašni=blood; efarket=leaf; tinšar=nose; əfaḍ=thousand
+əšu=to drink; ənhəy=to see; atər=star; efew=fire; abarij=path; adɣaɣ=mountain, stone; tamat=woman; tənere=desert

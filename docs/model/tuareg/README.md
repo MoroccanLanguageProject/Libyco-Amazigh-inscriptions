@@ -12,7 +12,7 @@ Text that the licence notice asks to repeat:
 
 **Limits**
 
-- It is one form of Tuareg, Tamajaq of Niger. Other forms, such as Tamahaq of the Ahaggar, are not covered.
+- It is one form of Tuareg, Tamajaq of Niger. For Mali, see [`../tuareg_west/`](../tuareg_west/). Tamahaq of the Ahaggar is hardly covered in either.
 - It is small: about 10,000 word forms, against about 97,000 for Southern and Central Tamazight. About a third have no meaning and show `?`.
 - It is smaller than the Tuareg model of the paper, which also used a corpus limited to academic use.
 
