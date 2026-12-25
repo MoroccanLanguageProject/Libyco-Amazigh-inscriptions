@@ -4,19 +4,57 @@ Short Libyco-Amazigh (Libyco-Berber) inscriptions are written without vowels and
 
 > **The Tazzarine inscription is not deciphered.** No candidate passes the joint test against chance (p = 0.65). The meanings have not been checked by a Tuareg or Southern Tamazight specialist.
 
-## The website
+## The website: how to use it
 
-**[Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)**: load a drawing or enter an inscription sign by sign, check every sign, choose the options and get a table of candidate readings to export as CSV or PDF. The PDF includes the image. Everything runs in your browser. It covers Southern Tamazight, Central Tamazight and names. Tuareg needs the permission of its sources' authors.
+### [Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)
 
-The tool finds the signs in **clean drawings and tracings**. It uses geometry, not a trained model, and knows 22 of the 83 signs on the keyboard. It cannot read most photos of rock: the image then stays beside the text while you enter the signs. You must check every sign before a search.
+You give it the signs of an inscription, and it returns a table of candidate readings to check. It is free, needs no account and runs in your browser: your image and your text are not sent anywhere. To try it, download the [example drawing](docs/example-drawing.png), or select **Load the Tazzarine example** on the page.
 
-The keyboard has three tables, in [`docs/signs.js`](docs/signs.js): ancient Libyco-Amazigh signs, Tuareg letters with their regional forms and joined letters, and signs whose value you assign yourself. The same shape can have a different value in each table: the circle with a dot is B in the ancient tables and S in Tuareg.
+**1. Load a drawing.** The site finds the signs, numbers them on the image and writes them line by line. Vertical lines are read from bottom to top, horizontal lines from right to left. For a Tuareg text, open the **Tuareg** sign table first. On a busy page, use **Find in an area only** and drag a rectangle around the signs.
+
+**2. Check every sign.** Select a box on the image to open its sign. A doubtful sign can keep several values, each with a weight. A sign marked **?** needs a value before you can search.
+
+![An image with numbered signs beside the text, and a sign open with three possible values](docs/guide/1-check-the-signs.png)
+
+**3. Add or change signs.** The keyboard has 83 signs in three tables: ancient Libyco-Amazigh, Tuareg, and signs whose value you assign yourself. The same shape can have a different value in each: the circle with a dot is B in the ancient table and S in Tuareg. **Use these values for this shape everywhere** applies your choice to all copies of a sign.
+
+![The table of Tuareg letters](docs/guide/2-sign-tables.png)
+
+**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, or both. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
+
+![The search options](docs/guide/3-options.png)
+
+**5. Read the tables.** Each kind of text has its own table, with a column for your verdict and one for your notes.
+
+| Column | What it tells you |
+| --- | --- |
+| Reading | The words, with vowels added. Capital letters are possible names |
+| Word by word | A rough meaning. Many come automatically from a dictionary, so some are wrong |
+| Division of the signs | How the consonants were cut into words. `/` is a line end |
+| Weight in its list | Compares the rows of one table. **It is not the chance of being right** |
+| Changes to the text entered | What differs from your preferred values or reading order |
+| Word list | Words found in only one of the two dictionaries |
+
+**6. Compare with chance.** **Run the comparison** tests your text against 199 random orders of the same signs. The program finds something for almost any text, so look at this before you trust a reading.
+
+![The table of candidate readings and the comparison with chance](docs/guide/4-candidate-readings.png)
+
+**7. Export.** CSV opens in any spreadsheet. The PDF holds your image, the numbered signs and all the tables. **Save this text** keeps your signs in a file that you can open again later, without the image.
+
+![First page of the PDF report](docs/guide/5-pdf-report.png)
+
+### What it cannot do
+
+- **It does not translate.** Every reading needs a specialist.
+- **It cannot read most photos of rock.** It finds signs in clean drawings and tracings, and knows 22 of the 83 signs. With a photo, enter the signs yourself while the image stays beside the text.
+- **It does not search Tuareg words yet.** The Tuareg sign table works, but the word lists need their authors' permission.
+- **A search takes at most 40 signs.** Search a longer text line by line.
 
 ## Contents
 
 | Folder | What it holds |
 | --- | --- |
-| [`docs/`](docs/) | The website |
+| [`docs/`](docs/) | The website, with the sign tables in [`signs.js`](docs/signs.js) |
 | [`paper/`](paper/) | The paper, as [PDF](paper/paper.pdf) and [text](paper/paper.md), with its figures |
 | [`candidates/`](candidates/) | 150 candidate readings of the Tazzarine text, as an Excel file with columns for a specialist's verdict, and as CSV |
 | [`code/`](code/) | The programs (Python and C) |
