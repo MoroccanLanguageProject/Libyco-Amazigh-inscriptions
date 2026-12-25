@@ -20,7 +20,7 @@ You give it the signs of an inscription, and it returns a table of candidate rea
 
 ![The table of Tuareg letters](docs/guide/2-sign-tables.png)
 
-**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, or both. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
+**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, both, or Tuareg. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
 
 ![The search options](docs/guide/3-options.png)
 
@@ -47,7 +47,7 @@ You give it the signs of an inscription, and it returns a table of candidate rea
 
 - **It does not translate.** Every reading needs a specialist.
 - **It cannot read most photos of rock.** It finds signs in clean drawings and tracings, and knows 22 of the 83 signs. With a photo, enter the signs yourself while the image stays beside the text.
-- **It does not search Tuareg words yet.** The Tuareg sign table works, but the word lists need their authors' permission.
+- **Its Tuareg is small.** It searches Tamajaq of Niger only, with about 10,000 word forms against about 97,000 for Southern and Central Tamazight. Its meanings are mostly in French, and about a third are missing.
 - **A search takes at most 40 signs.** Search a longer text line by line.
 
 ## Contents

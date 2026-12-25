@@ -210,7 +210,7 @@ class Engine {
       }
     });
     const only = e.best.filter(u => u[0] >= 0).map(u => u[0]), names = q => ["", "Southern", "Central"][q], part = q => { const l = [...new Set(only.filter(b => W.lang[b] === q).map(b => W.word[b]))]; return l.length ? names(q) + " list only: " + l.join(", ") : ""; };
-    const found = only.length ? [part(1), part(2)].filter(Boolean).join("; ") || "both lists" : "";
+    const found = only.length ? [part(1), part(2)].filter(Boolean).join("; ") || (this.words.language === "tuareg" ? "" : "both lists") : "";
     const ch = []; s.c.forEach((k, f) => { if (k) { const q = S.flat[f], v = q.v[k][0]; ch.push("line " + (q.i + 1) + ", sign " + (q.j + 1) + (v ? " = " + up(v) : " not read")); } });
     if (s.od.swap) ch.push("lines in reverse order"); s.od.rev.forEach((v, l) => { if (v) ch.push("line " + (l + 1) + " read backwards"); });
     return { id: { text: "T", names: "N", mixed: "M" }[kind] + String(i + 1).padStart(2, "0"), kind, reading: reading.join(" "), units: e.best.map(u => u[0] < 0), meaning: meaning.join(" | "), cut, share: e.w / Z, change: ch.join("; ") || "none", found, other: other.join("; "), similar: similar.join("; ") };

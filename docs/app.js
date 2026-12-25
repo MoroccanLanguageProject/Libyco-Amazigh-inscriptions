@@ -1,6 +1,8 @@
 "use strict";
 const $ = id => document.getElementById(id), up = s => s.toUpperCase(), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight" }, CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
+const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight", tuareg: "Tuareg (Tamajaq)" },
+  // the licence asks for this text wherever words of the dictionary are shared
+  TUAREG_NOTICE = "Tuareg words: resource derived from the dictionary dilaf_tmh_fra_v1.3.xml, hosted by the website DiLAF, www.dilaf.org (Soutéba, Dictionnaire tamajaq-français, 2007), CC BY-NC-SA 2.0, changed. The Tuareg words and meanings may be shared only under the same licence, and not for commercial use", CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
 const COLUMNS = [["id", "No."], ["reading", "Reading"], ["meaning", "Word by word"], ["cut", "Division of the signs"], ["share", "Weight in its list"], ["change", "Changes to the text entered"], ["found", "Word list"], ["other", "Other words for the same signs"], ["similar", "Similar known names"], ["verdict", "Verdict"], ["note", "Note"]];
 let state = { name: "", lines: [[], []], table: "old", mine: {} }, turned = false, line = 0, sel = null, result = null, tab = null, ran = "", job = 0, ready = false, busy = false;
 
@@ -146,7 +148,7 @@ function why() {
 }
 function gate() { const w = why(); $("run").disabled = !!w || busy; if (!busy) say(w); }
 $("confirm").onchange = gate; document.querySelectorAll(".options input,.options select").forEach(i => i.addEventListener("change", () => { gate(); if (result) $("stale").hidden = ran === key(); })); $("nameShare").oninput = e => $("nameOut").textContent = e.target.value + "%";
-const worker = new Worker("worker.js?v=3"); let asked = "";
+const worker = new Worker("worker.js?v=4"); let asked = "";
 worker.onerror = () => { busy = false; say("The search could not start. Reload the page and try again.", true); };
 worker.onmessage = ({ data: m }) => {
   if (m.type === "ready") { ready = true; gate(); return; }
@@ -163,7 +165,7 @@ $("chance").onclick = () => { if (busy) return; $("chance").disabled = true; $("
 function chanceText(c) {
   if (!c.possible) return "No complete reading as normal text was found, so there is nothing to compare.";
   const n = `${c.better} of ${c.shuffles} random orders of the same signs did as well or better (p = ${c.p.toFixed(3)}). `;
-  return n + (c.p <= .05 ? `The order of the signs fits ${LANGS[result.options.language]} better than chance. This does not confirm any reading. It counts only if the sign values and options were fixed before you saw results.` : `The text does not fit ${LANGS[result.options.language]} clearly better than chance. This does not rule the readings out: names, short texts and other forms of Amazigh often fail this comparison.`);
+  return n + (c.p <= .05 ? `The order of the signs fits ${LANGS[result.options.language]} better than chance. This does not confirm any reading. It counts only if the sign values and options were fixed before you saw results. If you try several languages or options, one of them may pass by luck.` : `The text does not fit ${LANGS[result.options.language]} clearly better than chance. This does not rule the readings out: names, short texts and other forms of Amazigh often fail this comparison.`);
 }
 
 // ---- results ----
@@ -191,6 +193,7 @@ $("csv").onclick = () => {
   // a cell that starts like a formula is kept as text by spreadsheet programs
   const q = v => { v = String(v ?? ""); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const rows = [["Kind of text", ...COLUMNS.map(c => c[1])], ...allRows().map(r => [r.kind, ...COLUMNS.map(([k]) => k === "share" ? r.share.toFixed(5) : r[k])])];
+  if (result.options.language === "tuareg") rows.push([], [TUAREG_NOTICE + "."]);
   download(fileName("csv"), new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
 };
 const script = src => new Promise((ok, no) => { const s = el("script", { src, onload: ok, onerror: () => no(new Error("load")) }); document.head.append(s); });
@@ -216,7 +219,7 @@ $("pdf").onclick = async () => {
         styles: { font: "DejaVu", fontSize: 7, cellPadding: 1.3, lineColor: [205, 211, 222], lineWidth: .1, textColor: [23, 32, 47], overflow: "linebreak" }, headStyles: { fillColor: [38, 60, 128], textColor: 255, fontStyle: "bold" }, columnStyles: Object.fromEntries(C.map(([c, w], i) => [i, { cellWidth: w, fontStyle: c === "reading" ? "bold" : "normal", halign: c === "share" ? "right" : "left" }])), theme: "grid", rowPageBreak: "avoid" });
       y = doc.lastAutoTable.finalY + 9;
     }
-    put("The weight compares the rows of one list only. It is not the chance of being right. Capital letters are possible names, given by their consonants.", 7.5);
+    if (result.options.language === "tuareg") put(TUAREG_NOTICE + ".", 7.5); put("The weight compares the rows of one list only. It is not the chance of being right. Capital letters are possible names, given by their consonants.", 7.5);
     const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i).setFont("DejaVu", "normal").setFontSize(7); doc.text(`Page ${i} of ${n}`, 285, 204, { align: "right" }); doc.text("moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions", 12, 204); }
     download(fileName("pdf"), doc.output("blob"));
   } catch (e) { pdfReady = undefined; say("The PDF could not be made. Try again, or export the CSV.", true); }
