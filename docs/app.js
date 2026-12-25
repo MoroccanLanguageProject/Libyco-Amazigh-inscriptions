@@ -2,13 +2,17 @@
 const $ = id => document.getElementById(id), up = s => s.toUpperCase(), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight" }, CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
 const COLUMNS = [["id", "No."], ["reading", "Reading"], ["meaning", "Word by word"], ["cut", "Division of the signs"], ["share", "Weight in its list"], ["change", "Changes to the text entered"], ["found", "Word list"], ["other", "Other words for the same signs"], ["similar", "Similar known names"], ["verdict", "Verdict"], ["note", "Note"]];
-let state = { name: "", lines: [[], []] }, line = 0, sel = null, result = null, tab = null, ran = "", job = 0, ready = false, busy = false;
+let state = { name: "", lines: [[], []], table: "old", mine: {} }, turned = false, line = 0, sel = null, result = null, tab = null, ran = "", job = 0, ready = false, busy = false;
 
 // ---- signs ----
-const glyph = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 40 40"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS(s.namespaceURI, "path"); p.setAttribute("d", SIGN[id].draw); p.setAttribute("class", "glyph"); s.append(p); return s; };
+const glyph = id => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 40 40"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "signIcon" + (SIGN[id].still ? " still" : SIGN[id].h ? " flat" : "")); const p = document.createElementNS(s.namespaceURI, "path"); p.setAttribute("d", SIGN[id].draw); p.setAttribute("class", "glyph"); s.append(p); return s; };
 const share = v => { const t = v.reduce((a, b) => a + b[1], 0) || 1; return v.map(([c, w]) => [c, w / t]).sort((a, b) => b[1] - a[1]); };
 const label = c => c ? up(c) : "–", spoken = v => share(v).map(([c, w]) => (c ? up(c) : "not read") + " " + Math.round(w * 100) + "%").join(", ");
-const fromSign = id => ({ sign: id, values: SIGN[id].values.map(v => v.slice()) }), fromLetter = c => ({ sign: null, values: [[c, 1]] });
+const tableOf = id => TABLES.find(t => t.id === id) || TABLES[0];
+// starting values of a shape: yours first, then the open table, then the other tables
+const known = id => state.mine[id] || [tableOf(state.table), ...TABLES].map(t => t.keys[id]).find(v => v) || null;
+const fromSign = (id, v = known(id)) => v ? { sign: id, values: v.map(q => q.slice()) } : { sign: id, values: [["", 1]], ask: true };
+const fromLetter = c => ({ sign: null, values: [[c, 1]] });
 
 function changed(keep) { $("confirm").checked = false; if (!keep) sel = null; try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* private browsing */ } draw(); }
 function draw() {
@@ -37,7 +41,7 @@ function drawDetail() {
   const d = $("detail"); d.hidden = !sel; if (!sel) return;
   const [i, j] = sel, l = state.lines[i], s = l[j]; const total = s.values.reduce((a, b) => a + b[1], 0) || 1;
   const rows = s.values.map((v, k) => {
-    const pick = el("select"); pick.setAttribute("aria-label", "Value " + (k + 1)); pick.append(new Option("Not read (mark or container)", ""), ...CONSONANTS.map(c => new Option(up(c) + (SOUND[c] ? " (" + SOUND[c] + ")" : ""), c))); pick.value = v[0];
+    const pick = el("select"); pick.setAttribute("aria-label", "Value " + (k + 1)); pick.append(new Option("Not read (mark or container)", ""), ...(s.sign && s.sign.startsWith("j-") ? CONSONANTS.concat(JOINED) : CONSONANTS).map(c => new Option(up(c) + (SOUND[c] ? " (" + SOUND[c] + ")" : ""), c))); pick.value = v[0];
     pick.onchange = () => { if (s.values.some((q, m) => m !== k && q[0] === pick.value)) { pick.value = v[0]; return; } v[0] = pick.value; delete s.ask; delete s.unsure; changed(true); };
     if (s.ask) { pick.prepend(new Option("Choose a value", "?", true, true)); pick.value = "?"; }
     const out = el("output", { textContent: Math.round(100 * v[1] / total) + "%" }), w = el("input", { type: "range", min: 1, max: 100, value: Math.round(100 * v[1] / total), disabled: s.values.length < 2 }); w.setAttribute("aria-label", "Weight of value " + (k + 1));
@@ -49,17 +53,22 @@ function drawDetail() {
   const act = (t, f, off) => el("button", { type: "button", className: "small", textContent: t, disabled: !!off, onclick: f });
   d.replaceChildren(el("h3", { textContent: `Line ${i + 1}, sign ${j + 1}${s.sign ? ": " + SIGN[s.sign].name.toLowerCase() : ""}` }), ...rows, el("div", { className: "row" },
     act("Add another possible value", () => { const c = CONSONANTS.concat("").find(q => !s.values.some(v => v[0] === q)); const t = s.values.reduce((a, b) => a + b[1], 0); s.values.push([c, t * .25]); changed(true); }, s.values.length >= 5),
-    act("Move left", () => { [l[j - 1], l[j]] = [l[j], l[j - 1]]; sel = [i, j - 1]; changed(true); }, !j), act("Move right", () => { [l[j + 1], l[j]] = [l[j], l[j + 1]]; sel = [i, j + 1]; changed(true); }, j === l.length - 1),
+    ...(s.sign && !s.ask && state.lines.flat().some(q => q !== s && q.sign === s.sign) || s.sign && !s.ask && JSON.stringify(known(s.sign)) !== JSON.stringify(s.values) ? [act("Use these values for this shape everywhere", () => { state.mine[s.sign] = s.values.map(v => v.slice()); state.lines.flat().forEach(q => { if (q.sign === s.sign) { q.values = s.values.map(v => v.slice()); delete q.ask; } }); changed(true); keyboard(); })] : []), act("Move left", () => { [l[j - 1], l[j]] = [l[j], l[j - 1]]; sel = [i, j - 1]; changed(true); }, !j), act("Move right", () => { [l[j + 1], l[j]] = [l[j], l[j + 1]]; sel = [i, j + 1]; changed(true); }, j === l.length - 1),
     act("Delete this sign", () => { l.splice(j, 1); changed(); }), ...(s.unsure || s.ask ? [act(s.ask ? "Leave it unread" : "This sign is right", () => { delete s.ask; delete s.unsure; changed(true); })] : []), act("Close", () => { sel = null; draw(); })));
 }
 function add(s) { if (sel) { const [i, j] = sel; state.lines[i].splice(j + 1, 0, s); sel = [i, j + 1]; changed(true); } else { state.lines[line].push(s); changed(); } }
 // the shape of a found sign can be replaced from the keyboard
-const put = id => { const s = sel && state.lines[sel[0]][sel[1]]; if (s && s.ask) { Object.assign(s, fromSign(id)); delete s.ask; changed(true); } else add(fromSign(id)); };
-$("signs").append(...SIGNS.map(s => { const b = el("button", { type: "button", className: "key", title: s.name, onclick: () => put(s.id) }, glyph(s.id), el("span", { textContent: s.values[0][0] ? up(s.values[0][0]) : "mark" })); b.setAttribute("aria-label", s.name + ": " + spoken(s.values)); return b; }));
+const put = id => { const s = sel && state.lines[sel[0]][sel[1]]; const fresh = fromSign(id, state.mine[id] || tableOf(state.table).keys[id]); if (s && s.ask && !s.sign) { delete s.ask; Object.assign(s, fresh); changed(true); } else add(fresh); if (fresh.ask && !(s && s.ask)) { if (!sel) { sel = [line, state.lines[line].length - 1]; draw(); } $("detail").scrollIntoView({ block: "nearest" }); } };
+function keyboard() {
+  const t = tableOf(state.table), old = state.table; document.body.classList.toggle("turned", turned); $("turn").setAttribute("aria-pressed", turned); $("tableHint").textContent = t.hint + (turned ? " Shown as in a horizontal line read from right to left." : " Shown as in a vertical line read from bottom to top.");
+  $("tables").replaceChildren(...TABLES.map(q => { const b = el("button", { type: "button", textContent: q.name, onclick: () => { state.table = q.id; if (q.id === "tuareg") turned = true; else if (old === "tuareg") turned = false; keyboard(); changed(true); } }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", q.id === t.id); return b; }));
+  $("signs").replaceChildren(...Object.keys(t.keys).map(id => { const v = state.mine[id] || t.keys[id], b = el("button", { type: "button", className: "key" + (v ? "" : " none"), title: SIGN[id].name + (v ? ": " + spoken(v) : ": value to assign"), onclick: () => put(id) }, glyph(id), el("span", { textContent: !v ? "?" : v.length === 1 && !v[0][0] ? "vowel" : share(v).slice(0, 2).filter(q => q[1] >= .25).map(q => q[0] ? up(q[0]) : "mark").join(" ") })); b.setAttribute("aria-label", b.title); return b; }));
+}
+$("turn").onclick = () => { turned = !turned; keyboard(); };
 $("letters").append(...CONSONANTS.map(c => el("button", { type: "button", textContent: up(c), title: SOUND[c] || "", onclick: () => add(fromLetter(c)) })));
 $("addLine").onclick = () => { state.lines.push([]); line = state.lines.length - 1; changed(); };
-$("clear").onclick = () => { if (!state.lines.some(l => l.length) || confirm("Clear the whole text?")) { state = { name: "", lines: [[], []] }; line = 0; changed(); } };
-$("example").onclick = () => { if (state.lines.some(l => l.length) && !confirm("Replace the current text with the Tazzarine example?")) return; state = { name: EXAMPLE.name, lines: EXAMPLE.lines.map(l => l.map(fromSign)) }; line = 0; changed(); };
+$("clear").onclick = () => { if (!state.lines.some(l => l.length) || confirm("Clear the whole text?")) { state = { ...state, name: "", lines: [[], []] }; line = 0; changed(); } };
+$("example").onclick = () => { if (state.lines.some(l => l.length) && !confirm("Replace the current text with the Tazzarine example?")) return; state = { name: EXAMPLE.name, table: "old", mine: {}, lines: [] }; state.lines = EXAMPLE.lines.map(l => l.map(id => fromSign(id))); turned = false; line = 0; keyboard(); changed(); };
 
 // ---- open and save ----
 function download(name, blob) { const a = el("a", { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
@@ -67,10 +76,10 @@ $("save").onclick = () => download("inscription.json", new Blob([JSON.stringify(
 $("open").onclick = () => $("openFile").click();
 function valid(d) {
   if (!d || !Array.isArray(d.lines) || !d.lines.length || d.lines.length > 30) return null;
-  const ok = new Set(["", ...CONSONANTS]); const lines = d.lines.map(l => Array.isArray(l) ? l.slice(0, 200).map(s => ({ sign: s && Object.hasOwn(SIGN, s.sign) ? s.sign : null, values: (Array.isArray(s && s.values) ? s.values : []).filter(v => Array.isArray(v) && ok.has(v[0]) && v[1] > 0 && isFinite(v[1])).slice(0, 5).map(v => [v[0], +v[1]]), ...(s && s.ask ? { ask: true } : {}), ...(s && s.unsure ? { unsure: true } : {}) })).filter(s => s.values.length) : []);
-  return { name: String(d.name || "").slice(0, 80), lines };
+  const ok = new Set(["", ...CONSONANTS, ...JOINED]), vals = q => (Array.isArray(q) ? q : []).filter(v => Array.isArray(v) && ok.has(v[0]) && v[1] > 0 && isFinite(v[1])).slice(0, 5).map(v => [v[0], +v[1]]), mine = {}; if (d.mine && typeof d.mine === "object") for (const s of SIGNS) if (Object.hasOwn(d.mine, s.id) && vals(d.mine[s.id]).length) mine[s.id] = vals(d.mine[s.id]); const lines = d.lines.map(l => Array.isArray(l) ? l.slice(0, 200).map(s => ({ sign: s && Object.hasOwn(SIGN, s.sign) ? s.sign : null, values: (Array.isArray(s && s.values) ? s.values : []).filter(v => Array.isArray(v) && ok.has(v[0]) && v[1] > 0 && isFinite(v[1])).slice(0, 5).map(v => [v[0], +v[1]]), ...(s && s.ask ? { ask: true } : {}), ...(s && s.unsure ? { unsure: true } : {}) })).filter(s => s.values.length) : []);
+  return { name: String(d.name || "").slice(0, 80), lines, mine, table: tableOf(d.table).id };
 }
-$("openFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const d = JSON.parse(await f.text()), s = valid(d); if (!s) throw 0; state = s; line = 0; setOptions(d.options); changed(); say("Text opened. Check it, then search."); } catch (x) { say("This file could not be read. Choose a file saved from this page.", true); } };
+$("openFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const d = JSON.parse(await f.text()), s = valid(d); if (!s) throw 0; state = s; line = 0; setOptions(d.options); keyboard(); changed(); say("Text opened. Check it, then search."); } catch (x) { say("This file could not be read. Choose a file saved from this page.", true); } };
 
 // ---- image ----
 let img = { zoom: 1, x: 0, y: 0 }, picture = null, picking = false; // picture: the image as a canvas, turned as the user turned it
@@ -97,9 +106,9 @@ function find(part) { // part: [x, y, w, h] of the image to look at, from 0 to 1
   const r = findSigns(g, c.width, c.height, $("flow").value);
   if (r.texture) return tell("Too much texture to separate the signs. This happens with most photos of rock. Try Find in an area only, use a drawing or tracing, or enter the signs yourself with the image beside you.", true);
   if (!r.lines.length) return tell("No signs were found. Use a drawing with clear contrast, or enter the signs yourself.", true);
-  state = { name: state.name, lines: r.lines.map(l => l.map(s => ({ ...(s.sign ? fromSign(s.sign) : { sign: null, values: [["", 1]], ask: true }), ...(s.sure ? {} : { unsure: true }), box: [px + s.box[0] * pw, py + s.box[1] * ph, s.box[2] * pw, s.box[3] * ph] }))) };
-  line = 0; changed(); const n = r.lines.flat(), q = n.filter(s => !s.sign || !s.sure).length;
-  tell(`${n.length} sign${n.length > 1 ? "s" : ""} found in ${r.lines.length} line${r.lines.length > 1 ? "s" : ""}, read ${r.flow === "v" ? "from bottom to top" : "from left to right"}. ${q ? q + " to check first, with an orange box. " : ""}Select a box to change or delete its sign.`);
+  state = { ...state, lines: r.lines.map(l => l.map(s => ({ ...(s.sign ? fromSign(s.sign) : { sign: null, values: [["", 1]], ask: true }), ...(s.sure ? {} : { unsure: true }), box: [px + s.box[0] * pw, py + s.box[1] * ph, s.box[2] * pw, s.box[3] * ph] }))) };
+  line = 0; turned = r.flow === "h"; keyboard(); changed(); const n = r.lines.flat(), q = n.filter(s => !s.sign || !s.sure).length;
+  tell(`${n.length} sign${n.length > 1 ? "s" : ""} found in ${r.lines.length} line${r.lines.length > 1 ? "s" : ""}, read ${r.flow === "v" ? "from bottom to top" : "from right to left"}. ${q ? q + " to check first, with an orange box. " : ""}Select a box to change or delete its sign.`);
 }
 function drawBoxes() {
   $("boxes").replaceChildren(...state.lines.flatMap((l, i) => l.map((s, j) => { if (!s.box) return null; const b = el("button", { type: "button", className: "box" + (s.ask || s.unsure ? " unsure" : "") + (sel && sel[0] === i && sel[1] === j ? " sel" : "") }, el("i", { textContent: `${i + 1}.${j + 1}` })); b.setAttribute("aria-label", `Line ${i + 1}, sign ${j + 1} in the image`); ["left", "top", "width", "height"].forEach((p, k) => b.style[p] = 100 * s.box[k] + "%"); b.onclick = () => { line = i; sel = [i, j]; draw(); }; return b; }).filter(Boolean)));
@@ -137,7 +146,7 @@ function why() {
 }
 function gate() { const w = why(); $("run").disabled = !!w || busy; if (!busy) say(w); }
 $("confirm").onchange = gate; document.querySelectorAll(".options input,.options select").forEach(i => i.addEventListener("change", () => { gate(); if (result) $("stale").hidden = ran === key(); })); $("nameShare").oninput = e => $("nameOut").textContent = e.target.value + "%";
-const worker = new Worker("worker.js?v=2"); let asked = "";
+const worker = new Worker("worker.js?v=3"); let asked = "";
 worker.onerror = () => { busy = false; say("The search could not start. Reload the page and try again.", true); };
 worker.onmessage = ({ data: m }) => {
   if (m.type === "ready") { ready = true; gate(); return; }
@@ -215,4 +224,5 @@ $("pdf").onclick = async () => {
 };
 
 try { const s = valid(JSON.parse(localStorage.getItem(STORE))); if (s) state = s; } catch (e) { /* nothing saved */ }
+keyboard();
 draw();

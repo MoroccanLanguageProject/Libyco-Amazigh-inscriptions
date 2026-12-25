@@ -6,7 +6,7 @@
 <title>Libyco-Amazigh inscriptions: candidate readings</title>
 <meta name="description" content="Enter a Libyco-Amazigh inscription sign by sign and get a ranked list of candidate readings to check.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23263c80'/%3E%3Cg stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'%3E%3Ccircle cx='16' cy='9' r='4'/%3E%3Cpath d='M11 19h10M11 25h10'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -49,16 +49,20 @@
     </section>
 
     <section class="panel" aria-labelledby="h-text">
-      <div class="head"><h2 id="h-text">Text</h2><span class="hint">In reading order, first sign on the left. Vertical lines usually start at the bottom.</span></div>
+      <div class="head"><h2 id="h-text">Text</h2><span class="hint">In reading order, first sign on the left. Vertical lines usually start at the bottom, horizontal ones at the right.</span></div>
       <div id="lines"></div>
       <div class="row"><button class="small" id="addLine">Add a line</button><button class="small" id="clear">Clear the text</button></div>
 
       <div id="detail" class="detail" hidden></div>
 
       <h3>Add a sign <span class="hint" id="target"></span></h3>
+      <div class="tables"><div class="tabs" id="tables" role="tablist" aria-label="Sign tables"></div>
+        <button class="small" id="turn" aria-pressed="false">Show as in horizontal lines</button></div>
+      <p class="hint" id="tableHint"></p>
       <div class="keys" id="signs"></div>
+      <h3>Or a letter</h3>
       <div class="keys letters" id="letters" aria-label="Consonants"></div>
-      <p class="hint">Sign values change with region and period. The values offered are starting points: open a sign to change them, or to give it several values when you are not sure.</p>
+      <p class="hint">Sign values change with region and period. The values offered are starting points: open a sign to change them, or to give it several values when you are not sure. The open table also gives the values of signs found in an image.</p>
     </section>
   </div>
 
@@ -114,10 +118,11 @@
 
 <footer>
   <p>Method and tests: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions/blob/main/paper/paper.pdf">paper</a>. Code and sources: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions">GitHub</a>. Word data from the <a href="https://github.com/madinal/english-amazigh-dictionary">English–Amazigh dictionary</a> based on the work of Lahsen Oulhadj (Southern Tamazight), the <a href="https://huggingface.co/datasets/Abdeljalil-Ounaceur/English-Tamazight-Dictionnary-2007">Tamazight–English dictionary</a> of Stacy Alboher, table by Abdeljalil Ounaceur (Central Tamazight, CC BY 4.0), and the <a href="https://github.com/agnagay/Amazigh-conjugation-dataset">Moroccan Tamazight conjugation dataset</a> (CC BY 4.0). <a href="model/README.md">Details</a>.</p>
+  <p>Sign tables: ancient signs after J.-B. Chabot (1940) as listed by <a href="https://mnamon.sns.it/index.php?page=Simboli&amp;id=47&amp;lang=en">Mnamon</a> and W. Pichler (2007); Tuareg letters after M. Aghali-Zakara (1993) as listed by <a href="https://en.wikipedia.org/wiki/Tifinagh">Wikipedia</a>, with shapes after the regional <a href="https://github.com/notofonts/tifinagh">Noto Sans Tifinagh</a> fonts.</p>
   <p>Your image and your text are not sent anywhere: everything runs in your browser. Please do not publish the exact position of a site that is not protected.</p>
 </footer>
-<script src="signs.js?v=2"></script>
-<script src="detect.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="signs.js?v=3"></script>
+<script src="detect.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -8,7 +8,9 @@ Short Libyco-Amazigh (Libyco-Berber) inscriptions are written without vowels and
 
 **[Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)**: load a drawing or enter an inscription sign by sign, check every sign, choose the options and get a table of candidate readings to export as CSV or PDF. The PDF includes the image. Everything runs in your browser. It covers Southern Tamazight, Central Tamazight and names. Tuareg needs the permission of its sources' authors.
 
-The tool finds the signs in **clean drawings and tracings**. It uses geometry, not a trained model, and knows eleven shapes. It cannot read most photos of rock: the image then stays beside the text while you enter the signs. You must check every sign before a search.
+The tool finds the signs in **clean drawings and tracings**. It uses geometry, not a trained model, and knows 22 of the 83 signs on the keyboard. It cannot read most photos of rock: the image then stays beside the text while you enter the signs. You must check every sign before a search.
+
+The keyboard has three tables, in [`docs/signs.js`](docs/signs.js): ancient Libyco-Amazigh signs, Tuareg letters with their regional forms and joined letters, and signs whose value you assign yourself. The same shape can have a different value in each table: the circle with a dot is B in the ancient tables and S in Tuareg.
 
 ## Contents
 

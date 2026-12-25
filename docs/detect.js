@@ -65,7 +65,9 @@ function shapeOf(c, w, smooth) {
     if (holes.length === 2 && Math.min(...holes) > .3 * Math.max(...holes)) return { kind: "barCircle", sure: !tail };
     if (holes.length > 1 || b.fill < .68 || b.side < .45) return { kind: "unknown" }; return { kind: b.fill > .875 ? "square" : "circle", sure: !tail && Math.abs(b.fill - .875) > .03 };
   }
-  if (T.length === 4) return { kind: "cross" };
+  if (T.length === 4) { const J = []; for (let i = 0; i < m.length; i++) if (m[i] && around(m, W, i).length > 2) J.push(XY(i)); const x = J.reduce((a, p) => a + p[0], 0) / (J.length || 1), y = J.reduce((a, p) => a + p[1], 0) / (J.length || 1), n = T.map(XY).map(p => Math.hypot(p[0] - x, p[1] - y)); return { kind: "cross", sure: Math.min(...n) > .35 * Math.max(...n) }; } // one very short arm may be a T
+  if (T.length === 3 && smooth) { // a rough cross can lose an arm, so three branches count only after smoothing
+    const J = []; for (let i = 0; i < m.length; i++) if (m[i] && around(m, W, i).length > 2) J.push(XY(i)); if (J.length) { const o = [J.reduce((a, p) => a + p[0], 0) / J.length, J.reduce((a, p) => a + p[1], 0) / J.length], A = T.map(XY).map(p => [p[0] - o[0], p[1] - o[1]]), n = A.map(p => Math.hypot(...p)), S = [[1, 2, 0], [0, 2, 1], [0, 1, 2]].map(([a, b, r]) => ({ r, cos: (A[a][0] * A[b][0] + A[a][1] * A[b][1]) / n[a] / n[b] })).sort((a, b) => a.cos - b.cos)[0]; if (Math.min(...n) > .22 * c.size) return S.cos < -.9 ? { kind: "T", leg: A[S.r], sure: false } : { kind: "fork", sure: false }; } }
   if (T.length !== 2) return c.size < 2.2 * thick ? { kind: "dot" } : { kind: "unknown" };
   const P = route(m, W, T[0], T[1]).map(XY), n = P.length, ends = Math.hypot(P[0][0] - P[n - 1][0], P[0][1] - P[n - 1][1]), mid = P[n >> 1];
   if (n < 1.6 * thick) return { kind: "dot" };
@@ -73,8 +75,10 @@ function shapeOf(c, w, smooth) {
   if (!k.length) { const a = Math.atan2(P[n - 1][1] - P[0][1], P[n - 1][0] - P[0][0]); return { kind: "stroke", angle: a, len: Math.max(ends + thick, 1) }; }
   if (ends < .34 * c.size && n > 2.1 * c.size) { const b = boxiness(pts); return { kind: b.fill > .875 ? "square" : "circle", sure: false }; }
   const V = [P[0], ...k.map(i => P[i]), P[n - 1]], turn = V.slice(1, -1).map((p, i) => Math.sign((p[0] - V[i][0]) * (V[i + 2][1] - p[1]) - (p[1] - V[i][1]) * (V[i + 2][0] - p[0]))), same = turn.every(t => t === turn[0]);
+  const seg = V.slice(1).map((p, i) => Math.hypot(p[0] - V[i][0], p[1] - V[i][1])); if (k.length === 1 && Math.min(...seg) < .5 * Math.max(...seg)) return { kind: "hook", sure: false };
+  if (!same && k.length === 2) return { kind: "zig" }; if (k.length === 3 && turn[0] !== turn[1] && turn[1] !== turn[2]) return { kind: "wave" };
   if (k.length === 1) return { kind: "angle", apex: [P[k[0]][0] - (P[0][0] + P[n - 1][0]) / 2, P[k[0]][1] - (P[0][1] + P[n - 1][1]) / 2] };
-  if (same && k.length <= 3) return { kind: "bracket", sure: k.length === 2 }; return { kind: "unknown" };
+  if (same && k.length <= 3) return { kind: "bracket", open: [(P[0][0] + P[n - 1][0]) / 2 - (V[1][0] + V[V.length - 2][0]) / 2, (P[0][1] + P[n - 1][1]) / 2 - (V[1][1] + V[V.length - 2][1]) / 2], sure: k.length === 2 }; return { kind: "unknown" };
 }
 const median = a => { a = a.slice().sort((x, y) => x - y); return a.length ? a[a.length >> 1] : 0; };
 function dropCaptions(C) { // printed captions (rows of small characters) and scale bars
@@ -94,8 +98,8 @@ function pairs(C) { // two parallel strokes side by side are one sign
     gone.add(e.a); gone.add(e.b); const x0 = Math.min(e.a.x0, e.b.x0), x1 = Math.max(e.a.x1, e.b.x1), y0 = Math.min(e.a.y0, e.b.y0), y1 = Math.max(e.a.y1, e.b.y1); made.push({ x0, x1, y0, y1, size: Math.max(x1 - x0, y1 - y0), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, shape: { kind: "pair", angle: e.a.shape.angle } }); }
   return C.filter(c => !gone.has(c)).concat(made);
 }
-function chains(C, flow) { // follow each line from sign to sign: upwards for vertical lines, to the right for horizontal ones
-  const z = median(C.map(c => c.size)), along = (a, b) => flow === "v" ? a.cy - b.cy : b.cx - a.cx, across = (a, b) => flow === "v" ? b.cx - a.cx : b.cy - a.cy, E = [];
+function chains(C, flow) { // follow each line from sign to sign: upwards for vertical lines, to the left for horizontal ones
+  const z = median(C.map(c => c.size)), along = (a, b) => flow === "v" ? a.cy - b.cy : a.cx - b.cx, across = (a, b) => flow === "v" ? b.cx - a.cx : b.cy - a.cy, E = [];
   for (const a of C) for (const b of C) { const l = along(a, b), s = Math.abs(across(a, b)); if (a !== b && l > .12 * z && s < DETECT.TILT * l + .15 * z && Math.hypot(l, s) < DETECT.MAX_GAP * z) E.push({ a, b, d: Math.hypot(l, 2 * s) }); }
   const next = new Map(), prev = new Map(); let cost = 0; for (const { a, b, d } of E.sort((x, y) => x.d - y.d)) if (!next.has(a) && !prev.has(b)) { next.set(a, b); prev.set(b, a); cost += d; }
   const L = C.filter(c => !prev.has(c)).map(c => { const l = [c]; while (next.has(l[l.length - 1])) l.push(next.get(l[l.length - 1])); return l; });
@@ -111,9 +115,12 @@ function findSigns(g, w, h, flow = "auto") {
   C = pairs(C); if (!C.length) return { lines: [], flow, count: 0 };
   const v = flow === "h" ? null : chains(C, "v"), u = flow === "v" ? null : chains(C, "h"), pick = !u || v && v.cost <= u.cost ? [v, "v"] : [u, "h"];
   const lines = pick[0].L.map(l => l.map((c, i) => {
-    const a = l[Math.max(i - 1, 0)], b = l[Math.min(i + 1, l.length - 1)]; let d = [b.cx - a.cx, b.cy - a.cy]; if (a === b) d = pick[1] === "v" ? [0, -1] : [1, 0]; const s = c.shape; let sign = s.kind;
+    const a = l[Math.max(i - 1, 0)], b = l[Math.min(i + 1, l.length - 1)]; let d = [b.cx - a.cx, b.cy - a.cy]; if (a === b) d = pick[1] === "v" ? [0, -1] : [-1, 0]; const s = c.shape; let sign = s.kind;
     if (sign === "pair") { const t = Math.abs(Math.cos(s.angle) * d[0] + Math.sin(s.angle) * d[1]) / Math.hypot(...d); sign = t > .7071 ? "pairAlong" : "pairAcross"; }
-    if (sign === "angle") sign = (pick[1] === "h" && Math.abs(s.apex[1]) > Math.abs(s.apex[0]) ? -s.apex[1] : s.apex[0] * d[0] + s.apex[1] * d[1]) > 0 ? "angle" : "vee"; // point ahead, or point behind
+    const along = q => Math.abs(q[0] * d[0] + q[1] * d[1]) / (Math.hypot(...q) * Math.hypot(...d) || 1) > .7071;
+    if (sign === "stroke" && l.length > 1) { const t = Math.abs(Math.cos(s.angle) * d[0] + Math.sin(s.angle) * d[1]) / Math.hypot(...d); if (t > .8) sign = "strokeAlong"; }
+    if (sign === "bracket" && !along(s.open)) sign = d[0] * s.open[1] - d[1] * s.open[0] > 0 ? "bracketSide" : "bracketDown"; if (sign === "T") sign = along(s.leg) ? "tee" : "teeSide";
+    if (sign === "angle") sign = along(s.apex) ? s.apex[0] * d[0] + s.apex[1] * d[1] > 0 ? "angle" : "vee" : d[0] * s.apex[1] - d[1] * s.apex[0] > 0 ? "angleRight" : "angleSide"; // point ahead, behind or to a side
     if (sign === "unknown" || sign === "dot") sign = null; return { sign, sure: s.sure !== false, box: [c.x0 / w, c.y0 / h, (c.x1 - c.x0 + 1) / w, (c.y1 - c.y0 + 1) / h].map(q => +q.toFixed(4)) };
   }));
   const count = C.length; return { lines, flow: pick[1], count, texture: count > DETECT.MAX_SIGNS || count > 12 && lines.flat().filter(s => !s.sign).length > .5 * count };

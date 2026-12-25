@@ -102,4 +102,10 @@ td select,td input{width:100%;min-width:120px;border:1px solid var(--line);borde
 td input{min-width:170px}
 .chance{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:18px}.chance h3{margin:0}.chance p{margin:2px 0}#chanceOut{flex-basis:100%;max-width:75ch}
 footer{color:var(--soft);font-size:.88rem;padding-bottom:32px}footer a,a{color:var(--accent)}
+body.turned svg.signIcon:not(.flat):not(.still) .glyph,body:not(.turned) svg.flat .glyph{transform-box:view-box;transform-origin:center}
+body.turned svg.signIcon:not(.flat):not(.still) .glyph{transform:rotate(-90deg)}
+body:not(.turned) svg.flat .glyph{transform:rotate(90deg)}
+.tables{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center}
+.tables .tabs{margin:0}.tables .tabs button{padding:6px 10px;font-size:.92rem}#tableHint{margin:6px 0 10px}
+.key.none span{color:var(--doubt)}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .15s}}
