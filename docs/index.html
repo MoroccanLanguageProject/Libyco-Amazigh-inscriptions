@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Libyco-Amazigh inscriptions: candidate readings</title>
+<meta name="description" content="Enter a Libyco-Amazigh inscription sign by sign and get a ranked list of candidate readings to check.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23263c80'/%3E%3Cg stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'%3E%3Ccircle cx='16' cy='9' r='4'/%3E%3Cpath d='M11 19h10M11 25h10'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Libyco-Amazigh inscriptions</h1>
+    <p>Enter the signs of an inscription and get candidate readings to check.</p>
+  </div>
+  <nav aria-label="Project">
+    <button class="quiet" id="example">Load the Tazzarine example</button>
+    <button class="quiet" id="open">Open a saved text</button>
+    <button class="quiet" id="save">Save this text</button>
+    <input type="file" id="openFile" accept=".json,application/json" hidden>
+  </nav>
+</header>
+
+<main>
+  <p class="notice"><strong>These are candidates, not translations.</strong> The program finds something for almost any text, even random scratches. Every result needs a specialist.</p>
+
+  <div class="work">
+    <section class="panel" id="imagePanel" aria-labelledby="h-image">
+      <div class="head"><h2 id="h-image">Image</h2><span class="hint">Optional. It stays on your computer.</span></div>
+      <div class="stage" id="stage" tabindex="0" aria-label="Image of the inscription">
+        <button class="drop" id="pick"><strong>Choose a photo or drawing</strong><span>or drop it here, to check the signs while you type</span></button>
+        <img id="photo" alt="Your image of the inscription" hidden draggable="false">
+      </div>
+      <div class="tools" id="imageTools" hidden>
+        <label>Zoom <input type="range" id="zoom" min="1" max="6" step="0.1" value="1"></label>
+        <label>Contrast <input type="range" id="contrast" min="0.5" max="4" step="0.1" value="1"></label>
+        <label class="check"><input type="checkbox" id="grey"> Grey</label>
+        <label class="check"><input type="checkbox" id="invert"> Invert</label>
+        <button class="small" id="rotate">Rotate</button>
+        <button class="small" id="removeImage">Remove</button>
+      </div>
+      <input type="file" id="imageFile" accept="image/*" hidden>
+    </section>
+
+    <section class="panel" aria-labelledby="h-text">
+      <div class="head"><h2 id="h-text">Text</h2><span class="hint">In reading order, first sign on the left. Vertical lines usually start at the bottom.</span></div>
+      <div id="lines"></div>
+      <div class="row"><button class="small" id="addLine">Add a line</button><button class="small" id="clear">Clear the text</button></div>
+
+      <div id="detail" class="detail" hidden></div>
+
+      <h3>Add a sign <span class="hint" id="target"></span></h3>
+      <div class="keys" id="signs"></div>
+      <div class="keys letters" id="letters" aria-label="Consonants"></div>
+      <p class="hint">Sign values change with region and period. The values offered are starting points: open a sign to change them, or to give it several values when you are not sure.</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="h-options">
+    <div class="head"><h2 id="h-options">Search options</h2></div>
+    <div class="options">
+      <fieldset><legend>The text may be</legend>
+        <label class="check"><input type="checkbox" name="case" value="text" checked> Normal text</label>
+        <label class="check"><input type="checkbox" name="case" value="names" checked> Names only</label>
+        <label class="check"><input type="checkbox" name="case" value="mixed" checked> Words and names</label>
+      </fieldset>
+      <fieldset><legend>Language of the words</legend>
+        <label class="check"><input type="radio" name="lang" checked> Southern Tamazight (Tashelhit)</label>
+        <label class="check off"><input type="radio" name="lang" disabled> Tuareg <span class="hint">needs its authors' permission</span></label>
+      </fieldset>
+      <fieldset><legend>Reading order</legend>
+        <label class="check"><input type="radio" name="directions" value="entered" checked> As entered</label>
+        <label class="check"><input type="radio" name="directions" value="all"> Also try the other directions and line orders</label>
+      </fieldset>
+      <fieldset><legend>Words running over a line end</legend>
+        <label class="check"><input type="radio" name="crossing" value="both" checked> Not sure</label>
+        <label class="check"><input type="radio" name="crossing" value="yes"> Allowed</label>
+        <label class="check"><input type="radio" name="crossing" value="no"> Not allowed</label>
+      </fieldset>
+      <fieldset><legend>Candidates per list</legend>
+        <select id="limit" aria-label="Candidates per list"><option>10</option><option>25</option><option selected>50</option><option>100</option></select>
+        <label class="stack">Share of names in mixed texts <output id="nameOut">20%</output><input type="range" id="nameShare" min="5" max="60" step="5" value="20"></label>
+      </fieldset>
+    </div>
+    <div class="go">
+      <label class="check confirm"><input type="checkbox" id="confirm"> I have checked every sign and every line</label>
+      <button class="primary" id="run" disabled>Find candidate readings</button>
+      <span id="status" role="status"></span>
+    </div>
+    <div class="bar" id="bar" hidden><i></i></div>
+  </section>
+
+  <section class="panel" id="results" aria-labelledby="h-results" hidden>
+    <div class="head"><h2 id="h-results">Candidate readings</h2>
+      <div class="exports"><button class="small" id="csv">Export CSV</button><button class="small" id="pdf">Export PDF</button></div></div>
+    <p class="stale" id="stale" hidden>The text or the options have changed since this search. Run it again to update the table.</p>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <p class="hint" id="about"></p>
+    <div class="scroll"><table id="table"><thead></thead><tbody></tbody></table></div>
+    <div class="chance">
+      <div><h3>Is it better than chance?</h3><p class="hint">Compares the text with 199 random orders of the same signs, for normal text in Southern Tamazight.</p></div>
+      <button class="small" id="chance">Run the comparison</button><p id="chanceOut" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Method and tests: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions/blob/main/paper/paper.pdf">paper</a>. Code and sources: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions">GitHub</a>. Word data from the <a href="https://github.com/madinal/english-amazigh-dictionary">English–Amazigh (Tachelhit) dictionary</a>, based on the work of Lahsen Oulhadj, and the <a href="https://github.com/agnagay/Amazigh-conjugation-dataset">Moroccan Tamazight conjugation dataset</a> (CC BY 4.0). <a href="model/README.md">Details</a>.</p>
+  <p>Your image and your text are not sent anywhere: everything runs in your browser. Please do not publish the exact position of a site that is not protected.</p>
+</footer>
+<script src="signs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

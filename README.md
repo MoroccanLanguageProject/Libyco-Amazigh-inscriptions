@@ -4,10 +4,15 @@ Short Libyco-Amazigh (Libyco-Berber) inscriptions are written without vowels and
 
 > **The Tazzarine inscription is not deciphered.** No candidate passes the joint test against chance (p = 0.65). The meanings have not been checked by a Tuareg or Southern Tamazight specialist.
 
+## The website
+
+**[Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)**: enter an inscription sign by sign, beside its image if you have one, choose the options and get a table of candidate readings to export as CSV or PDF. Everything runs in your browser. It covers Southern Tamazight and names. Tuareg needs the permission of its sources' authors, and image recognition is not included yet.
+
 ## Contents
 
 | Folder | What it holds |
 | --- | --- |
+| [`docs/`](docs/) | The website |
 | [`paper/`](paper/) | The paper, as [PDF](paper/paper.pdf) and [text](paper/paper.md), with its figures |
 | [`candidates/`](candidates/) | 150 candidate readings of the Tazzarine text, as an Excel file with columns for a specialist's verdict, and as CSV |
 | [`code/`](code/) | The programs (Python and C) |

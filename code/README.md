@@ -38,3 +38,7 @@ python3 taz.py && python3 table.py && python3 export.py   # makes candidates.csv
 | `doubts.py` | Weights of the doubtful signs and reading orders: change them here |
 | `taz.py`, `table.py`, `export.py` | The 150 Tazzarine candidates |
 | `evalk.py`, `evalrows.py`, `figrec.py` | How often the right words are in the list (section 3.5, Figure 2) |
+
+**`website/`: the model used by the website**
+
+`build_lexicon.py`, `gloss_rank.py`, then `export_model.py` write the files of `docs/model/` from the two openly licensed sources. `gloss_hand.txt` holds the meanings written by hand. The search itself is in `docs/engine.js`. To try the website on your computer, run `python3 -m http.server` in `docs/`.
