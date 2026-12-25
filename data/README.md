@@ -4,8 +4,8 @@
 
 | Source | Used for | Terms stated by the source |
 | --- | --- | --- |
-| [English–Amazigh (Tachelhit) dictionary](https://github.com/madinal/english-amazigh-dictionary) | Southern Tamazight words and sentences | MIT |
-| [Tamazight NLP dataset](https://github.com/Abdeljalil-Ounaceur/Tamazight-NLP-dataset) | Central Tamazight words | No licence file; see its README |
+| [English–Amazigh dictionary](https://github.com/madinal/english-amazigh-dictionary) | Southern Tamazight words and sentences | MIT |
+| [Tamazight NLP dataset](https://github.com/Abdeljalil-Ounaceur/Tamazight-NLP-dataset) | Central Tamazight words | [CC BY 4.0](https://huggingface.co/datasets/Abdeljalil-Ounaceur/English-Tamazight-Dictionnary-2007) on Hugging Face; its GitHub README asks for non-commercial use |
 | [Awal](https://github.com/Lakhouane-Mehdi/awal-dictionary-source), dictionary of C. Erickson and I. Barda | Central Tamazight words | Code: all rights reserved. Dictionary: its authors' own terms |
 | [Amazigh conjugation dataset](https://github.com/agnagay/Amazigh-conjugation-dataset) | Verb forms | CC BY 4.0 |
 | [Tamajaq OntoLex](https://github.com/JehadOumer/Tamajaq-Ontolex-Project), DiLAF dictionary | Tuareg words | No licence file; see its README |

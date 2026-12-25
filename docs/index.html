@@ -6,7 +6,7 @@
 <title>Libyco-Amazigh inscriptions: candidate readings</title>
 <meta name="description" content="Enter a Libyco-Amazigh inscription sign by sign and get a ranked list of candidate readings to check.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23263c80'/%3E%3Cg stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'%3E%3Ccircle cx='16' cy='9' r='4'/%3E%3Cpath d='M11 19h10M11 25h10'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -27,10 +27,15 @@
 
   <div class="work">
     <section class="panel" id="imagePanel" aria-labelledby="h-image">
-      <div class="head"><h2 id="h-image">Image</h2><span class="hint">Optional. It stays on your computer.</span></div>
+      <div class="head"><h2 id="h-image">Image</h2><span class="hint">Optional. It stays on your computer and is added to the PDF.</span></div>
       <div class="stage" id="stage" tabindex="0" aria-label="Image of the inscription">
-        <button class="drop" id="pick"><strong>Choose a photo or drawing</strong><span>or drop it here, to check the signs while you type</span></button>
-        <img id="photo" alt="Your image of the inscription" hidden draggable="false">
+        <button class="drop" id="pick"><strong>Choose a photo or drawing</strong><span>or drop it here. Signs are found automatically in clean drawings.</span></button>
+        <div class="frame" id="frame" hidden><img id="photo" alt="Your image of the inscription" draggable="false"><div id="boxes"></div></div>
+      </div>
+      <div class="finder" id="finder" hidden>
+        <div class="row"><button class="small strong" id="find">Find the signs</button><button class="small" id="area" aria-pressed="false">Find in an area only</button>
+          <label class="flow">Lines <select id="flow"><option value="auto">automatic</option><option value="v">vertical</option><option value="h">horizontal</option></select></label></div>
+        <p class="hint" id="found" role="status"></p>
       </div>
       <div class="tools" id="imageTools" hidden>
         <label>Zoom <input type="range" id="zoom" min="1" max="6" step="0.1" value="1"></label>
@@ -66,8 +71,10 @@
         <label class="check"><input type="checkbox" name="case" value="mixed" checked> Words and names</label>
       </fieldset>
       <fieldset><legend>Language of the words</legend>
-        <label class="check"><input type="radio" name="lang" checked> Southern Tamazight (Tashelhit)</label>
-        <label class="check off"><input type="radio" name="lang" disabled> Tuareg <span class="hint">needs its authors' permission</span></label>
+        <label class="check"><input type="radio" name="language" value="both" checked> Southern and Central Tamazight</label>
+        <label class="check"><input type="radio" name="language" value="southern"> Southern Tamazight</label>
+        <label class="check"><input type="radio" name="language" value="central"> Central Tamazight (Atlas)</label>
+        <label class="check off"><input type="radio" name="language" value="tuareg" disabled> Tuareg <span class="hint">needs its authors' permission</span></label>
       </fieldset>
       <fieldset><legend>Reading order</legend>
         <label class="check"><input type="radio" name="directions" value="entered" checked> As entered</label>
@@ -99,17 +106,18 @@
     <p class="hint" id="about"></p>
     <div class="scroll"><table id="table"><thead></thead><tbody></tbody></table></div>
     <div class="chance">
-      <div><h3>Is it better than chance?</h3><p class="hint">Compares the text with 199 random orders of the same signs, for normal text in Southern Tamazight.</p></div>
+      <div><h3>Is it better than chance?</h3><p class="hint">Compares the text with 199 random orders of the same signs, for normal text.</p></div>
       <button class="small" id="chance">Run the comparison</button><p id="chanceOut" role="status"></p>
     </div>
   </section>
 </main>
 
 <footer>
-  <p>Method and tests: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions/blob/main/paper/paper.pdf">paper</a>. Code and sources: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions">GitHub</a>. Word data from the <a href="https://github.com/madinal/english-amazigh-dictionary">English–Amazigh (Tachelhit) dictionary</a>, based on the work of Lahsen Oulhadj, and the <a href="https://github.com/agnagay/Amazigh-conjugation-dataset">Moroccan Tamazight conjugation dataset</a> (CC BY 4.0). <a href="model/README.md">Details</a>.</p>
+  <p>Method and tests: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions/blob/main/paper/paper.pdf">paper</a>. Code and sources: <a href="https://github.com/MoroccanLanguageProject/Libyco-Amazigh-inscriptions">GitHub</a>. Word data from the <a href="https://github.com/madinal/english-amazigh-dictionary">English–Amazigh dictionary</a> based on the work of Lahsen Oulhadj (Southern Tamazight), the <a href="https://huggingface.co/datasets/Abdeljalil-Ounaceur/English-Tamazight-Dictionnary-2007">Tamazight–English dictionary</a> of Stacy Alboher, table by Abdeljalil Ounaceur (Central Tamazight, CC BY 4.0), and the <a href="https://github.com/agnagay/Amazigh-conjugation-dataset">Moroccan Tamazight conjugation dataset</a> (CC BY 4.0). <a href="model/README.md">Details</a>.</p>
   <p>Your image and your text are not sent anywhere: everything runs in your browser. Please do not publish the exact position of a site that is not protected.</p>
 </footer>
-<script src="signs.js"></script>
-<script src="app.js"></script>
+<script src="signs.js?v=2"></script>
+<script src="detect.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

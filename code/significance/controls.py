@@ -48,7 +48,7 @@ if __name__=="__main__":
     eps={l:sum(1 for w in M[l].uni if M[l].uni[w]==1)/sum(M[l].uni.values()) for l in "ST"}; print("Good-Turing unknown rate",eps)
     r=np.random.default_rng(SEED); res={}
     real={l:["".join(SK[l](w) for w in s) for s in H[l]] for l in "ST"}
-    sets={"Tuareg (own)":real["T"],"Tashelhit (own)":real["S"]}; sets.update({v:chunks(k) for k,v in LANGS.items()})
+    sets={"Tuareg (own)":real["T"],"Southern Tamazight (own)":real["S"]}; sets.update({v:chunks(k) for k,v in LANGS.items()})
     nm=[a+"w"+b for a in NAMES for b in NAMES if a!=b and 9<=len(a+b)<=12]; sets["Ancient names X w Y"]=nm
     fl=[]
     for a in NAMES[:4]+["kwsn","wfcn"]: fl+=[a+"gldt","gldt"+a]

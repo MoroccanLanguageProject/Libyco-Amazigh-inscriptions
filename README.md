@@ -6,7 +6,9 @@ Short Libyco-Amazigh (Libyco-Berber) inscriptions are written without vowels and
 
 ## The website
 
-**[Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)**: enter an inscription sign by sign, beside its image if you have one, choose the options and get a table of candidate readings to export as CSV or PDF. Everything runs in your browser. It covers Southern Tamazight and names. Tuareg needs the permission of its sources' authors, and image recognition is not included yet.
+**[Open the tool](https://moroccanlanguageproject.github.io/Libyco-Amazigh-inscriptions/)**: load a drawing or enter an inscription sign by sign, check every sign, choose the options and get a table of candidate readings to export as CSV or PDF. The PDF includes the image. Everything runs in your browser. It covers Southern Tamazight, Central Tamazight and names. Tuareg needs the permission of its sources' authors.
+
+The tool finds the signs in **clean drawings and tracings**. It uses geometry, not a trained model, and knows eleven shapes. It cannot read most photos of rock: the image then stays beside the text while you enter the signs. You must check every sign before a search.
 
 ## Contents
 
@@ -23,7 +25,7 @@ Short Libyco-Amazigh (Libyco-Berber) inscriptions are written without vowels and
 
 1. Each sign gets one or more possible consonants, with a weight.
 2. The text is analysed three ways: **normal text**, **names only**, or **words and names together**.
-3. Readings are ranked with a language model for Southern Tamazight (Tashelhit) and Tuareg, and a model of Amazigh names.
+3. Readings are ranked with a language model for Southern Tamazight and Tuareg, and a model of Amazigh names.
 4. A separate test compares the best reading with randomised texts, corrected for every setting tried.
 
 ## Does the list contain the right words?

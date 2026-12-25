@@ -36,7 +36,7 @@ norm=lambda k:k.replace("ṛ","r")
 words=[e for e in D["lex"] if e["w"]==1 and "-" not in e["f"] and not bad(e)]
 by=collections.defaultdict(list)
 for e in words: by[norm(e["k"])].append(e)
-# attested sequences of 2-5 words from Tashelhit example sentences + dictionary phrases
+# attested sequences of 2-5 words from Southern Tamazight example sentences + dictionary phrases
 seq=collections.defaultdict(dict)
 for t in D["sents"]:
     w=[x for x in re.split(r"[\s,.;:!?()\"«»]+",t) if x]

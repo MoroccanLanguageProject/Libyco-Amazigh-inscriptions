@@ -37,7 +37,7 @@ if __name__=="__main__":
                 for st in dd["sts"]:
                     for tr in st["tr"]:
                         if not tr.get("aw"): continue
-                        add(tr["aw"],x["e"]+" "+t["tn"],"Tashelhit")
+                        add(tr["aw"],x["e"]+" "+t["tn"],"Southern Tamazight")
                         for ex in tr.get("ex",[]): sents.append(re.sub(r"^\(?\s*amd\.?\s*|\)$","",ex))
     for r in list(csv.DictReader(open(DATA+"/Abdeljalil-Ounaceur_Tamazight-NLP-dataset/data/english_tamazight.tsv"),delimiter="\t")):
         for f in re.split(r"[;,/]",r["ZGH_target"] or ""): add(f,r["EN_source"],"Central Atlas (2007)")

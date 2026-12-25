@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id), up = s => s.toUpperCase(), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
-const COLUMNS = [["id", "No."], ["reading", "Reading"], ["meaning", "Word by word"], ["cut", "Division of the signs"], ["share", "Weight in its list"], ["change", "Changes to the text entered"], ["other", "Other words for the same signs"], ["similar", "Similar known names"], ["verdict", "Verdict"], ["note", "Note"]];
+const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight" }, CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
+const COLUMNS = [["id", "No."], ["reading", "Reading"], ["meaning", "Word by word"], ["cut", "Division of the signs"], ["share", "Weight in its list"], ["change", "Changes to the text entered"], ["found", "Word list"], ["other", "Other words for the same signs"], ["similar", "Similar known names"], ["verdict", "Verdict"], ["note", "Note"]];
 let state = { name: "", lines: [[], []] }, line = 0, sel = null, result = null, tab = null, ran = "", job = 0, ready = false, busy = false;
 
 // ---- signs ----
@@ -22,23 +22,24 @@ function draw() {
     const cells = el("div", { className: "cells" });
     if (!l.length) cells.append(el("span", { className: "empty", textContent: "Empty. Select this line, then add signs below." }));
     l.forEach((s, j) => {
-      const v = share(s.values), c = el("button", { type: "button", className: "cell" + (v.length > 1 ? " unsure" : "") + (sel && sel[0] === i && sel[1] === j ? " sel" : "") });
+      const v = share(s.values), c = el("button", { type: "button", className: "cell" + (v.length > 1 || s.ask || s.unsure ? " unsure" : "") + (sel && sel[0] === i && sel[1] === j ? " sel" : "") });
       c.setAttribute("aria-label", `Line ${i + 1}, sign ${j + 1}: ${spoken(s.values)}. Edit`);
-      c.append(s.sign ? glyph(s.sign) : el("span", { className: "typed", textContent: "letter" }), el("b", { textContent: label(v[0][0]) }), el("span", { className: "alt", textContent: v.length > 1 ? "or " + v.slice(1).map(q => q[0] ? up(q[0]) : "none").join(" ") : "\u00a0" }));
+      c.append(s.sign ? glyph(s.sign) : el("span", { className: "typed", textContent: s.ask ? "unknown" : "letter" }), el("b", { textContent: s.ask ? "?" : label(v[0][0]) }), el("span", { className: "alt", textContent: s.ask ? "choose" : v.length > 1 ? "or " + v.slice(1).map(q => q[0] ? up(q[0]) : "none").join(" ") : "\u00a0" }));
       c.onclick = () => { line = i; sel = sel && sel[0] === i && sel[1] === j ? null : [i, j]; draw(); if (sel) $("detail").scrollIntoView({ block: "nearest" }); };
       cells.append(c);
     });
     box.append(el("div", { className: "lineHead" }, "Line " + (i + 1), tools), cells); return box;
   }));
   $("target").textContent = sel ? `after sign ${sel[1] + 1} of line ${sel[0] + 1}` : `at the end of line ${line + 1}`;
-  drawDetail(); gate(); if (result) $("stale").hidden = ran === key();
+  drawDetail(); drawBoxes(); gate(); if (result) $("stale").hidden = ran === key();
 }
 function drawDetail() {
   const d = $("detail"); d.hidden = !sel; if (!sel) return;
   const [i, j] = sel, l = state.lines[i], s = l[j]; const total = s.values.reduce((a, b) => a + b[1], 0) || 1;
   const rows = s.values.map((v, k) => {
     const pick = el("select"); pick.setAttribute("aria-label", "Value " + (k + 1)); pick.append(new Option("Not read (mark or container)", ""), ...CONSONANTS.map(c => new Option(up(c) + (SOUND[c] ? " (" + SOUND[c] + ")" : ""), c))); pick.value = v[0];
-    pick.onchange = () => { if (s.values.some((q, m) => m !== k && q[0] === pick.value)) { pick.value = v[0]; return; } v[0] = pick.value; changed(true); };
+    pick.onchange = () => { if (s.values.some((q, m) => m !== k && q[0] === pick.value)) { pick.value = v[0]; return; } v[0] = pick.value; delete s.ask; delete s.unsure; changed(true); };
+    if (s.ask) { pick.prepend(new Option("Choose a value", "?", true, true)); pick.value = "?"; }
     const out = el("output", { textContent: Math.round(100 * v[1] / total) + "%" }), w = el("input", { type: "range", min: 1, max: 100, value: Math.round(100 * v[1] / total), disabled: s.values.length < 2 }); w.setAttribute("aria-label", "Weight of value " + (k + 1));
     w.oninput = () => { const others = s.values.filter(q => q !== v), t = others.reduce((a, b) => a + b[1], 0) || 1, x = Math.min(+w.value, 99) / 100; others.forEach(q => q[1] = q[1] / t * (1 - x)); v[1] = x; [...d.querySelectorAll(".val")].forEach((r, m) => { r.querySelector("output").textContent = Math.round(100 * s.values[m][1]) + "%"; if (m !== k) r.querySelector("input").value = Math.round(100 * s.values[m][1]); }); };
     w.onchange = () => changed(true);
@@ -49,10 +50,12 @@ function drawDetail() {
   d.replaceChildren(el("h3", { textContent: `Line ${i + 1}, sign ${j + 1}${s.sign ? ": " + SIGN[s.sign].name.toLowerCase() : ""}` }), ...rows, el("div", { className: "row" },
     act("Add another possible value", () => { const c = CONSONANTS.concat("").find(q => !s.values.some(v => v[0] === q)); const t = s.values.reduce((a, b) => a + b[1], 0); s.values.push([c, t * .25]); changed(true); }, s.values.length >= 5),
     act("Move left", () => { [l[j - 1], l[j]] = [l[j], l[j - 1]]; sel = [i, j - 1]; changed(true); }, !j), act("Move right", () => { [l[j + 1], l[j]] = [l[j], l[j + 1]]; sel = [i, j + 1]; changed(true); }, j === l.length - 1),
-    act("Delete this sign", () => { l.splice(j, 1); changed(); }), act("Close", () => { sel = null; draw(); })));
+    act("Delete this sign", () => { l.splice(j, 1); changed(); }), ...(s.unsure || s.ask ? [act(s.ask ? "Leave it unread" : "This sign is right", () => { delete s.ask; delete s.unsure; changed(true); })] : []), act("Close", () => { sel = null; draw(); })));
 }
 function add(s) { if (sel) { const [i, j] = sel; state.lines[i].splice(j + 1, 0, s); sel = [i, j + 1]; changed(true); } else { state.lines[line].push(s); changed(); } }
-$("signs").append(...SIGNS.map(s => { const b = el("button", { type: "button", className: "key", title: s.name, onclick: () => add(fromSign(s.id)) }, glyph(s.id), el("span", { textContent: s.values[0][0] ? up(s.values[0][0]) : "mark" })); b.setAttribute("aria-label", s.name + ": " + spoken(s.values)); return b; }));
+// the shape of a found sign can be replaced from the keyboard
+const put = id => { const s = sel && state.lines[sel[0]][sel[1]]; if (s && s.ask) { Object.assign(s, fromSign(id)); delete s.ask; changed(true); } else add(fromSign(id)); };
+$("signs").append(...SIGNS.map(s => { const b = el("button", { type: "button", className: "key", title: s.name, onclick: () => put(s.id) }, glyph(s.id), el("span", { textContent: s.values[0][0] ? up(s.values[0][0]) : "mark" })); b.setAttribute("aria-label", s.name + ": " + spoken(s.values)); return b; }));
 $("letters").append(...CONSONANTS.map(c => el("button", { type: "button", textContent: up(c), title: SOUND[c] || "", onclick: () => add(fromLetter(c)) })));
 $("addLine").onclick = () => { state.lines.push([]); line = state.lines.length - 1; changed(); };
 $("clear").onclick = () => { if (!state.lines.some(l => l.length) || confirm("Clear the whole text?")) { state = { name: "", lines: [[], []] }; line = 0; changed(); } };
@@ -64,38 +67,77 @@ $("save").onclick = () => download("inscription.json", new Blob([JSON.stringify(
 $("open").onclick = () => $("openFile").click();
 function valid(d) {
   if (!d || !Array.isArray(d.lines) || !d.lines.length || d.lines.length > 30) return null;
-  const ok = new Set(["", ...CONSONANTS]); const lines = d.lines.map(l => Array.isArray(l) ? l.slice(0, 200).map(s => ({ sign: s && Object.hasOwn(SIGN, s.sign) ? s.sign : null, values: (Array.isArray(s && s.values) ? s.values : []).filter(v => Array.isArray(v) && ok.has(v[0]) && v[1] > 0 && isFinite(v[1])).slice(0, 5).map(v => [v[0], +v[1]]) })).filter(s => s.values.length) : []);
+  const ok = new Set(["", ...CONSONANTS]); const lines = d.lines.map(l => Array.isArray(l) ? l.slice(0, 200).map(s => ({ sign: s && Object.hasOwn(SIGN, s.sign) ? s.sign : null, values: (Array.isArray(s && s.values) ? s.values : []).filter(v => Array.isArray(v) && ok.has(v[0]) && v[1] > 0 && isFinite(v[1])).slice(0, 5).map(v => [v[0], +v[1]]), ...(s && s.ask ? { ask: true } : {}), ...(s && s.unsure ? { unsure: true } : {}) })).filter(s => s.values.length) : []);
   return { name: String(d.name || "").slice(0, 80), lines };
 }
 $("openFile").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const d = JSON.parse(await f.text()), s = valid(d); if (!s) throw 0; state = s; line = 0; setOptions(d.options); changed(); say("Text opened. Check it, then search."); } catch (x) { say("This file could not be read. Choose a file saved from this page.", true); } };
 
 // ---- image ----
-let img = { zoom: 1, x: 0, y: 0, turn: 0 };
-const place = () => { $("photo").style.transform = `translate(${img.x}px,${img.y}px) scale(${img.zoom}) rotate(${img.turn}deg)`; $("photo").style.filter = `contrast(${$("contrast").value})` + ($("grey").checked ? " grayscale(1)" : "") + ($("invert").checked ? " invert(1)" : ""); };
-function show(f) { if (!f || !f.type.startsWith("image/")) return; const p = $("photo"); if (p.src) URL.revokeObjectURL(p.src); p.src = URL.createObjectURL(f); p.hidden = false; $("pick").hidden = true; $("imageTools").hidden = false; $("stage").classList.add("full"); img = { zoom: 1, x: 0, y: 0, turn: 0 }; $("zoom").value = 1; place(); }
-$("pick").onclick = () => $("imageFile").click(); $("imageFile").onchange = e => { show(e.target.files[0]); e.target.value = ""; };
-$("removeImage").onclick = () => { const p = $("photo"); URL.revokeObjectURL(p.src); p.removeAttribute("src"); p.hidden = true; $("pick").hidden = false; $("imageTools").hidden = true; $("stage").classList.remove("full"); };
-$("zoom").oninput = e => { img.zoom = +e.target.value; if (img.zoom === 1) img.x = img.y = 0; place(); }; $("contrast").oninput = $("grey").onchange = $("invert").onchange = place; $("rotate").onclick = () => { img.turn = (img.turn + 90) % 360; place(); };
-const stage = $("stage"); let drag = null;
-stage.onpointerdown = e => { if ($("photo").hidden) return; drag = [e.clientX - img.x, e.clientY - img.y]; stage.setPointerCapture(e.pointerId); }; stage.onpointermove = e => { if (drag) { img.x = e.clientX - drag[0]; img.y = e.clientY - drag[1]; place(); } }; stage.onpointerup = stage.onpointercancel = () => drag = null;
-stage.onwheel = e => { if ($("photo").hidden || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); img.zoom = Math.min(6, Math.max(1, img.zoom - e.deltaY * .005)); $("zoom").value = img.zoom; place(); };
-stage.onkeydown = e => { const m = { ArrowLeft: [30, 0], ArrowRight: [-30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key]; if (m && !$("photo").hidden) { e.preventDefault(); img.x += m[0]; img.y += m[1]; place(); } };
+let img = { zoom: 1, x: 0, y: 0 }, picture = null, picking = false; // picture: the image as a canvas, turned as the user turned it
+const stage = $("stage"), cut = (v, a, b) => Math.min(b, Math.max(a, v));
+const place = () => { $("frame").style.transform = `translate(${img.x}px,${img.y}px) scale(${img.zoom})`; $("photo").style.filter = `contrast(${$("contrast").value})` + ($("grey").checked ? " grayscale(1)" : "") + ($("invert").checked ? " invert(1)" : ""); };
+function fit() { if (!picture) return; const k = Math.min((stage.clientWidth - 2) / picture.width, (stage.clientHeight - 2) / picture.height); $("photo").style.width = picture.width * k + "px"; $("photo").style.height = picture.height * k + "px"; }
+addEventListener("resize", fit);
+const tell = (t, bad) => { $("found").textContent = t; $("found").classList.toggle("bad", !!bad); };
+function refresh() { $("photo").src = picture.toDataURL("image/jpeg", .92); img = { zoom: 1, x: 0, y: 0 }; $("zoom").value = 1; fit(); place(); }
+function forget() { state.lines.flat().forEach(s => delete s.box); drawBoxes(); }
+function canvas(w, h, f) { const c = el("canvas", { width: Math.round(w), height: Math.round(h) }), x = c.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); f(x, c); return c; }
+async function show(f) {
+  if (!f) return; const url = URL.createObjectURL(f), i = new Image();
+  try { i.src = url; await i.decode(); } catch (e) { $("finder").hidden = false; tell("This file could not be opened as an image. Use a JPG or PNG.", true); return; } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 2400 / Math.max(i.naturalWidth, i.naturalHeight)); picture = canvas(i.naturalWidth * k, i.naturalHeight * k, (x, c) => x.drawImage(i, 0, 0, c.width, c.height));
+  forget(); $("frame").hidden = false; $("pick").hidden = true; $("imageTools").hidden = $("finder").hidden = false; stage.classList.add("full"); refresh();
+  if (state.lines.some(l => l.length)) tell("You already have a text, so it was kept. Select Find the signs to replace it."); else find();
+}
+function find(part) { // part: [x, y, w, h] of the image to look at, from 0 to 1
+  if (!picture) return; const [px, py, pw, ph] = part || [0, 0, 1, 1], W = picture.width * pw, H = picture.height * ph; if (Math.min(W, H) < 12) return tell("This area is too small.", true);
+  if (state.lines.some(l => l.length) && !confirm("Replace the current text with the signs found in the image?")) return;
+  const k = cut(1000 / Math.max(W, H), 1, 3) * Math.min(1, DETECT.MAX_SIDE / Math.max(W, H)), c = canvas(Math.max(W * k, 1), Math.max(H * k, 1), (x, q) => { x.imageSmoothingQuality = "high"; x.drawImage(picture, px * picture.width, py * picture.height, W, H, 0, 0, q.width, q.height); });
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height); for (let i = 0; i < g.length; i++) g[i] = .299 * d[4 * i] + .587 * d[4 * i + 1] + .114 * d[4 * i + 2];
+  const r = findSigns(g, c.width, c.height, $("flow").value);
+  if (r.texture) return tell("Too much texture to separate the signs. This happens with most photos of rock. Try Find in an area only, use a drawing or tracing, or enter the signs yourself with the image beside you.", true);
+  if (!r.lines.length) return tell("No signs were found. Use a drawing with clear contrast, or enter the signs yourself.", true);
+  state = { name: state.name, lines: r.lines.map(l => l.map(s => ({ ...(s.sign ? fromSign(s.sign) : { sign: null, values: [["", 1]], ask: true }), ...(s.sure ? {} : { unsure: true }), box: [px + s.box[0] * pw, py + s.box[1] * ph, s.box[2] * pw, s.box[3] * ph] }))) };
+  line = 0; changed(); const n = r.lines.flat(), q = n.filter(s => !s.sign || !s.sure).length;
+  tell(`${n.length} sign${n.length > 1 ? "s" : ""} found in ${r.lines.length} line${r.lines.length > 1 ? "s" : ""}, read ${r.flow === "v" ? "from bottom to top" : "from left to right"}. ${q ? q + " to check first, with an orange box. " : ""}Select a box to change or delete its sign.`);
+}
+function drawBoxes() {
+  $("boxes").replaceChildren(...state.lines.flatMap((l, i) => l.map((s, j) => { if (!s.box) return null; const b = el("button", { type: "button", className: "box" + (s.ask || s.unsure ? " unsure" : "") + (sel && sel[0] === i && sel[1] === j ? " sel" : "") }, el("i", { textContent: `${i + 1}.${j + 1}` })); b.setAttribute("aria-label", `Line ${i + 1}, sign ${j + 1} in the image`); ["left", "top", "width", "height"].forEach((p, k) => b.style[p] = 100 * s.box[k] + "%"); b.onclick = () => { line = i; sel = [i, j]; draw(); }; return b; }).filter(Boolean)));
+}
+$("pick").onclick = () => $("imageFile").click(); $("imageFile").onchange = e => { show(e.target.files[0]); e.target.value = ""; }; $("find").onclick = () => find();
+const setPicking = v => { picking = v; $("area").setAttribute("aria-pressed", v); stage.classList.toggle("cross", v); if (v) tell("Drag a rectangle around the signs in the image."); };
+$("area").onclick = () => setPicking(!picking);
+$("removeImage").onclick = () => { picture = null; $("photo").removeAttribute("src"); $("frame").hidden = true; $("pick").hidden = false; $("imageTools").hidden = $("finder").hidden = true; stage.classList.remove("full"); setPicking(false); tell(""); forget(); };
+$("zoom").oninput = e => { img.zoom = +e.target.value; if (img.zoom === 1) img.x = img.y = 0; place(); }; $("contrast").oninput = $("grey").onchange = $("invert").onchange = place;
+$("rotate").onclick = () => { const p = picture; picture = canvas(p.height, p.width, (x, c) => { x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(p, 0, 0); }); forget(); refresh(); tell("Image turned. Select Find the signs to read it again."); };
+let drag = null, rect = null; const inFrame = e => { const r = $("photo").getBoundingClientRect(); return [cut((e.clientX - r.left) / r.width, 0, 1), cut((e.clientY - r.top) / r.height, 0, 1)]; };
+stage.onpointerdown = e => { if (!picture || !picking && e.target.closest(".box")) return; if (picking) { rect = { a: inFrame(e), el: el("div", { className: "pickArea" }) }; $("frame").append(rect.el); } else drag = [e.clientX - img.x, e.clientY - img.y]; stage.setPointerCapture(e.pointerId); };
+const span = e => { const a = rect.a, b = inFrame(e); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]; };
+stage.onpointermove = e => { if (rect) span(e).forEach((v, k) => rect.el.style[["left", "top", "width", "height"][k]] = 100 * v + "%"); else if (drag) { img.x = e.clientX - drag[0]; img.y = e.clientY - drag[1]; place(); } };
+stage.onpointerup = e => { drag = null; if (rect) { const b = span(e); rect.el.remove(); rect = null; setPicking(false); find(b); } }; stage.onpointercancel = () => { drag = null; if (rect) { rect.el.remove(); rect = null; } };
+stage.onwheel = e => { if (!picture || !(e.ctrlKey || e.metaKey)) return; e.preventDefault(); img.zoom = cut(img.zoom - e.deltaY * .005, 1, 6); $("zoom").value = img.zoom; place(); };
+stage.onkeydown = e => { const m = { ArrowLeft: [30, 0], ArrowRight: [-30, 0], ArrowUp: [0, 30], ArrowDown: [0, -30] }[e.key]; if (m && picture) { e.preventDefault(); img.x += m[0]; img.y += m[1]; place(); } };
 ["dragover", "dragleave", "drop"].forEach(t => stage.addEventListener(t, e => { e.preventDefault(); stage.classList.toggle("over", t === "dragover"); if (t === "drop") show(e.dataTransfer.files[0]); }));
+function figure(S) { // the image for the PDF; with S, the signs are boxed and numbered as in the text
+  const k = Math.min(1, 1600 / Math.max(picture.width, picture.height)); return canvas(picture.width * k, picture.height * k, (x, c) => { x.drawImage(picture, 0, 0, c.width, c.height); if (!S) return; const u = Math.max(c.width, c.height) / 700;
+    x.lineWidth = 2 * u; x.font = `bold ${Math.round(16 * u)}px sans-serif`; S.forEach((l, i) => l.forEach((s, j) => { if (!s.box) return; const [a, b, w, h] = [s.box[0] * c.width, s.box[1] * c.height, s.box[2] * c.width, s.box[3] * c.height], t = `${i + 1}.${j + 1}`, m = x.measureText(t).width + 8 * u, side = a - m > 0, y = side ? b - u : Math.max(b - 20 * u, 0), t0 = side ? a - m : a - u; x.strokeStyle = x.fillStyle = "#1d4fd0"; x.strokeRect(a, b, w, h); x.fillRect(t0, y, m, 20 * u); x.fillStyle = "#fff"; x.fillText(t, t0 + 4 * u, y + 15.5 * u); })); });
+}
 
 // ---- search ----
 const radio = n => document.querySelector(`input[name=${n}]:checked`).value;
-const options = () => ({ cases: [...document.querySelectorAll("input[name=case]:checked")].map(c => c.value), directions: radio("directions"), crossing: radio("crossing"), limit: +$("limit").value, nameShare: $("nameShare").value / 100 });
-function setOptions(o) { if (!o) return; if (Array.isArray(o.cases)) document.querySelectorAll("input[name=case]").forEach(c => c.checked = o.cases.includes(c.value)); for (const n of ["directions", "crossing"]) { const r = [...document.querySelectorAll(`input[name=${n}]`)].find(q => q.value === o[n]); if (r) r.checked = true; } if ([10, 25, 50, 100].includes(o.limit)) $("limit").value = o.limit; if (o.nameShare >= .05 && o.nameShare <= .6) { $("nameShare").value = Math.round(o.nameShare * 100); $("nameOut").textContent = $("nameShare").value + "%"; } }
+const options = () => ({ language: radio("language"), cases: [...document.querySelectorAll("input[name=case]:checked")].map(c => c.value), directions: radio("directions"), crossing: radio("crossing"), limit: +$("limit").value, nameShare: $("nameShare").value / 100 });
+function setOptions(o) { if (!o) return; if (Array.isArray(o.cases)) document.querySelectorAll("input[name=case]").forEach(c => c.checked = o.cases.includes(c.value)); for (const n of ["language", "directions", "crossing"]) { const r = [...document.querySelectorAll(`input[name=${n}]`)].find(q => q.value === o[n]); if (r) r.checked = true; } if ([10, 25, 50, 100].includes(o.limit)) $("limit").value = o.limit; if (o.nameShare >= .05 && o.nameShare <= .6) { $("nameShare").value = Math.round(o.nameShare * 100); $("nameOut").textContent = $("nameShare").value + "%"; } }
 const problem = () => ({ lines: state.lines.filter(l => l.length).map(l => l.map(s => ({ values: s.values }))), ...options() }), key = () => JSON.stringify(problem());
 const say = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); };
 function why() {
   const read = state.lines.flat().filter(s => share(s.values)[0][0]).length;
+  if (state.lines.flat().some(s => s.ask)) return "Give a value to each sign marked ?, or delete it.";
   if (!read) return "Add the signs of the inscription first."; if (read < 3) return "Add at least 3 signs that are read."; if (read > 40) return "The search takes at most 40 signs. Shorten the text or search line by line.";
   if (!options().cases.length) return "Choose at least one kind of text."; if (!$("confirm").checked) return "Check the text, then tick the box."; if (!ready) return "Loading the word list."; return "";
 }
 function gate() { const w = why(); $("run").disabled = !!w || busy; if (!busy) say(w); }
 $("confirm").onchange = gate; document.querySelectorAll(".options input,.options select").forEach(i => i.addEventListener("change", () => { gate(); if (result) $("stale").hidden = ran === key(); })); $("nameShare").oninput = e => $("nameOut").textContent = e.target.value + "%";
-const worker = new Worker("worker.js"); let asked = "";
+const worker = new Worker("worker.js?v=2"); let asked = "";
 worker.onerror = () => { busy = false; say("The search could not start. Reload the page and try again.", true); };
 worker.onmessage = ({ data: m }) => {
   if (m.type === "ready") { ready = true; gate(); return; }
@@ -112,11 +154,11 @@ $("chance").onclick = () => { if (busy) return; $("chance").disabled = true; $("
 function chanceText(c) {
   if (!c.possible) return "No complete reading as normal text was found, so there is nothing to compare.";
   const n = `${c.better} of ${c.shuffles} random orders of the same signs did as well or better (p = ${c.p.toFixed(3)}). `;
-  return n + (c.p <= .05 ? "The order of the signs fits Southern Tamazight better than chance. This does not confirm any reading. It counts only if the sign values and options were fixed before you saw results." : "The text does not fit Southern Tamazight clearly better than chance. This does not rule the readings out: names, short texts and other forms of Amazigh often fail this comparison.");
+  return n + (c.p <= .05 ? `The order of the signs fits ${LANGS[result.options.language]} better than chance. This does not confirm any reading. It counts only if the sign values and options were fixed before you saw results.` : `The text does not fit ${LANGS[result.options.language]} clearly better than chance. This does not rule the readings out: names, short texts and other forms of Amazigh often fail this comparison.`);
 }
 
 // ---- results ----
-const shown = k => COLUMNS.filter(c => !(k === "names" && c[0] === "other") && !(k === "text" && c[0] === "similar"));
+const shown = k => COLUMNS.filter(c => !(k === "names" && ["other", "found"].includes(c[0])) && !(c[0] === "found" && result.options.language !== "both") && !(k === "text" && c[0] === "similar"));
 const pct = v => v >= .0005 ? (100 * v).toFixed(1) + "%" : "<0.1%";
 function drawResults() {
   $("tabs").replaceChildren(...result.options.cases.map(k => { const b = el("button", { type: "button", textContent: `${CASES[k]} (${result.cases[k].rows.length})`, onclick: () => { tab = k; drawResults(); } }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", k === tab); return b; }));
@@ -133,7 +175,7 @@ function drawResults() {
 
 // ---- export ----
 const signsText = () => result.lines.map((l, i) => `Line ${i + 1}: ` + l.map(s => { const v = share(s.values); return v.length > 1 ? "(" + v.map(q => (q[0] ? up(q[0]) : "not read") + " " + Math.round(q[1] * 100) + "%").join(" / ") + ")" : label(v[0][0]); }).join(" "));
-const optionText = () => { const o = result.options; return [`Kinds of text: ${o.cases.map(c => CASES[c].toLowerCase()).join(", ")}`, "Language: Southern Tamazight (Tashelhit)", `Reading order: ${o.directions === "all" ? "all directions and line orders" : "as entered"}`, `Words over a line end: ${{ both: "not sure", yes: "allowed", no: "not allowed" }[o.crossing]}`, `Share of names in mixed texts: ${Math.round(o.nameShare * 100)}%`]; };
+const optionText = () => { const o = result.options; return [`Kinds of text: ${o.cases.map(c => CASES[c].toLowerCase()).join(", ")}`, `Language: ${LANGS[o.language]}`, `Reading order: ${o.directions === "all" ? "all directions and line orders" : "as entered"}`, `Words over a line end: ${{ both: "not sure", yes: "allowed", no: "not allowed" }[o.crossing]}`, `Share of names in mixed texts: ${Math.round(o.nameShare * 100)}%`]; };
 const allRows = () => result.options.cases.flatMap(k => result.cases[k].rows.map(r => ({ ...r, kind: CASES[k], ...(result.review[r.id] || {}) })));
 const fileName = x => (state.name ? state.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" : "") + "candidate-readings." + x;
 $("csv").onclick = () => {
@@ -153,11 +195,16 @@ $("pdf").onclick = async () => {
     let y = 16; const W = 273, put = (t, size, style = "normal", gap = 1.5) => { doc.setFont("DejaVu", style).setFontSize(size); for (const l of doc.splitTextToSize(t, W)) { if (y > 196) { doc.addPage(); y = 16; } doc.text(l, 12, y); y += size * .43; } y += gap; };
     put("Candidate readings" + (state.name ? ": " + state.name : ""), 16, "bold", 2); put("These are candidates, not translations. Every reading needs a specialist.", 9, "bold", 3);
     signsText().forEach(t => put(t, 9)); y += 1.5; put(optionText().join(". ") + ".", 8); if (result.chance) put("Comparison with chance: " + chanceText(result.chance), 8); y += 2;
-    const cols = [["id", 11], ["reading", 40], ["meaning", 50], ["cut", 33], ["share", 14], ["change", 32], ["other", 42], ["similar", 26], ["verdict", 25]];
+    const cols = [["id", 11], ["reading", 40], ["meaning", 50], ["cut", 33], ["share", 14], ["change", 32], ["found", 27], ["other", 42], ["similar", 40], ["verdict", 26]];
+    if (picture) { // the image as given and, when the signs were found in it, a copy with their numbers
+      const F = [figure()]; if (state.lines.some(l => l.some(s => s.box))) F.push(figure(state.lines)); const w = (W - 8) / 2; let tall = 196 - y - 8, x = 12; if (tall < 70) { doc.addPage(); y = 16; tall = 172; }
+      F.forEach((c, i) => { const q = Math.min(w / c.width, tall / c.height), a = c.width * q, b = c.height * q; doc.addImage(c.toDataURL("image/jpeg", .88), "JPEG", x, y, a, b); doc.setFont("DejaVu", "normal").setFontSize(8).text(i ? "Signs numbered as in the text (line.sign)" : "Image of the inscription", x, y + b + 4.5); x += Math.max(a, 66) + 8; }); doc.addPage(); y = 16;
+    }
     for (const k of result.options.cases) {
+      const use = new Set(shown(k).map(c => c[0])), wide = cols.reduce((a, c) => a + (use.has(c[0]) ? c[1] : 0), 0), C = cols.filter(c => use.has(c[0])).map(c => [c[0], c[1] * W / wide]);
       if (y > 170) { doc.addPage(); y = 16; } put(CASES[k], 12, "bold", 1);
-      doc.autoTable({ startY: y, margin: { left: 12, right: 12, top: 14, bottom: 14 }, head: [cols.map(([c]) => c === "verdict" ? "Verdict and note" : c === "share" ? "Weight" : COLUMNS.find(q => q[0] === c)[1])], body: result.cases[k].rows.map(r => { const v = result.review[r.id] || {}; return cols.map(([c]) => c === "share" ? pct(r.share) : c === "verdict" ? [v.verdict, v.note].filter(Boolean).join(": ") : r[c]); }),
-        styles: { font: "DejaVu", fontSize: 7, cellPadding: 1.3, lineColor: [205, 211, 222], lineWidth: .1, textColor: [23, 32, 47], overflow: "linebreak" }, headStyles: { fillColor: [38, 60, 128], textColor: 255, fontStyle: "bold" }, columnStyles: Object.fromEntries(cols.map(([c, w], i) => [i, { cellWidth: w, fontStyle: c === "reading" ? "bold" : "normal", halign: c === "share" ? "right" : "left" }])), theme: "grid", rowPageBreak: "avoid" });
+      doc.autoTable({ startY: y, margin: { left: 12, right: 12, top: 14, bottom: 14 }, head: [C.map(([c]) => c === "verdict" ? "Verdict and note" : c === "share" ? "Weight" : COLUMNS.find(q => q[0] === c)[1])], body: result.cases[k].rows.map(r => { const v = result.review[r.id] || {}; return C.map(([c]) => c === "share" ? pct(r.share) : c === "verdict" ? [v.verdict, v.note].filter(Boolean).join(": ") : r[c]); }),
+        styles: { font: "DejaVu", fontSize: 7, cellPadding: 1.3, lineColor: [205, 211, 222], lineWidth: .1, textColor: [23, 32, 47], overflow: "linebreak" }, headStyles: { fillColor: [38, 60, 128], textColor: 255, fontStyle: "bold" }, columnStyles: Object.fromEntries(C.map(([c, w], i) => [i, { cellWidth: w, fontStyle: c === "reading" ? "bold" : "normal", halign: c === "share" ? "right" : "left" }])), theme: "grid", rowPageBreak: "avoid" });
       y = doc.lastAutoTable.finalY + 9;
     }
     put("The weight compares the rows of one list only. It is not the chance of being right. Capital letters are possible names, given by their consonants.", 7.5);

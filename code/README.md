@@ -41,4 +41,4 @@ python3 taz.py && python3 table.py && python3 export.py   # makes candidates.csv
 
 **`website/`: the model used by the website**
 
-`build_lexicon.py`, `gloss_rank.py`, then `export_model.py` write the files of `docs/model/` from the two openly licensed sources. `gloss_hand.txt` holds the meanings written by hand. The search itself is in `docs/engine.js`. To try the website on your computer, run `python3 -m http.server` in `docs/`.
+`build_lexicon.py`, `gloss_rank.py`, then `export_model.py` write the files of `docs/model/` from the three openly licensed sources. `central.py` reads the Central Tamazight dictionary, and `central_loans.txt` lists the borrowings removed from it by hand. `gloss_hand.txt` holds the meanings written by hand. The search itself is in `docs/engine.js`, and the sign detection in `docs/detect.js`. To try the website on your computer, run `python3 -m http.server` in `docs/`.

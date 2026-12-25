@@ -24,18 +24,21 @@ function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; 
 
 class WordModel {
   constructor(wordsText, pairs, meta) {
-    const rows = wordsText.split("\n"), V = rows.length; this.V = V; this.word = new Array(V); this.gloss = new Array(V); this.len = new Uint8Array(V);
-    this.mp = new Float64Array(V); this.iD = new Float64Array(V + 1); this.by = new Map();
+    const rows = wordsText.split("\n"), V = rows.length; this.V = V; this.word = new Array(V); this.gloss = new Array(V); this.len = new Uint8Array(V); this.freq = new Float64Array(V); this.lang = new Uint8Array(V); this.meta = meta;
+    this.mp = new Float64Array(V); this.iD = new Float64Array(V + 1); this.keys = new Array(V);
     for (let i = 0; i < V; i++) {
-      const [w, k, n, g] = rows[i].split("\t"); this.word[i] = w; this.gloss[i] = g || ""; this.len[i] = k.length;
-      this.mp[i] = meta.mu * (+n + meta.alpha) / (meta.N + meta.alpha * meta.Vall); this.iD[i] = 1 / (+n + meta.mu);
-      const l = this.by.get(k); if (l) l.push(i); else this.by.set(k, [i]);
+      const [w, k, n, l, g] = rows[i].split("\t"); this.word[i] = w; this.gloss[i] = g || ""; this.len[i] = k.length; this.keys[i] = k; this.freq[i] = +n; this.lang[i] = +l; this.iD[i] = 1 / (+n + meta.mu);
     }
     this.iD[V] = 1 / (meta.sentences + meta.mu); this.mu = meta.mu;
     let p = 0; const vi = () => { let x = 0, s = 0, b; do { b = pairs[p++]; x |= (b & 127) << s; s += 7; } while (b & 128); return x; };
     this.po = new Int32Array(V + 1); const pa = [], pc = [];
     for (let i = 0; i < V; i++) { const n = vi(); let l = 0; for (let j = 0; j < n; j++) { l += vi(); pa.push(l); pc.push(vi()); } this.po[i + 1] = pa.length; }
-    this.pa = Int32Array.from(pa); this.pc = Float64Array.from(pc); this.al = []; this.L = [];
+    this.pa = Int32Array.from(pa); this.pc = Float64Array.from(pc); this.al = []; this.L = []; this.use("both");
+  }
+  use(language) { // both, southern or central: the words that may appear
+    if (language === this.language) return; this.language = language; const bit = { southern: 1, central: 2 }[language] || 3, m = this.meta; let N = m.restN, K = m.restV; this.by = new Map();
+    for (let i = 0; i < this.V; i++) if (this.lang[i] & bit) { N += this.freq[i]; K++; const l = this.by.get(this.keys[i]); if (l) l.push(i); else this.by.set(this.keys[i], [i]); }
+    for (let i = 0; i < this.V; i++) this.mp[i] = m.mu * (this.freq[i] + m.alpha) / (N + m.alpha * K);
   }
   count(a, b) { let lo = this.po[b], hi = this.po[b + 1]; const e = hi; while (lo < hi) { const m = lo + hi >> 1; if (this.pa[m] < a) lo = m + 1; else hi = m; } return lo < e && this.pa[lo] === a ? this.pc[lo] : 0; }
   // Total probability of x. pn(i,j): probability of x[i..j) as a name. brk: Set of positions that no unit may cross.
@@ -169,7 +172,7 @@ class Engine {
     return Math.max(W.forward(s.x, brk, pn, rho, true, true) - W.forward(s.x, brk, pn, rho, true, false) - W.forward(s.x, brk, pn, rho, false, true), 0) / this.mixedShare(rho);
   }
   search(problem, progress = () => {}) {
-    const rho = problem.nameShare || CONFIG.NAME_SHARE, S = settings(problem, CONFIG.MAX_SETTINGS), kinds = problem.cases, R = {}, work = kinds.length * (S.list.length + CONFIG.KEEP); let done = 0;
+    this.words.use(problem.language || "both"); const rho = problem.nameShare || CONFIG.NAME_SHARE, S = settings(problem, CONFIG.MAX_SETTINGS), kinds = problem.cases, R = {}, work = kinds.length * (S.list.length + CONFIG.KEEP); let done = 0;
     const list = S.list.slice(0, CONFIG.MAX_SETTINGS), W = this.words;
     for (const kind of kinds) {
       const z = list.map(s => { if (++done % 20 === 0) progress(done / work); return s.w * this.total(kind, s, rho); }); const Z = z.reduce((a, b) => a + b, 0);
@@ -206,12 +209,14 @@ class Engine {
         const alt = [...e.slots[q]].sort((x, y) => y[1] - x[1]).map(x => x[0]).filter(x => x !== b).slice(0, CONFIG.ALTERNATIVES).map(x => W.word[x]); if (alt.length) other.push(W.word[b] + ": " + alt.join(", "));
       }
     });
+    const only = e.best.filter(u => u[0] >= 0).map(u => u[0]), names = q => ["", "Southern", "Central"][q], part = q => { const l = [...new Set(only.filter(b => W.lang[b] === q).map(b => W.word[b]))]; return l.length ? names(q) + " list only: " + l.join(", ") : ""; };
+    const found = only.length ? [part(1), part(2)].filter(Boolean).join("; ") || "both lists" : "";
     const ch = []; s.c.forEach((k, f) => { if (k) { const q = S.flat[f], v = q.v[k][0]; ch.push("line " + (q.i + 1) + ", sign " + (q.j + 1) + (v ? " = " + up(v) : " not read")); } });
     if (s.od.swap) ch.push("lines in reverse order"); s.od.rev.forEach((v, l) => { if (v) ch.push("line " + (l + 1) + " read backwards"); });
-    return { id: { text: "T", names: "N", mixed: "M" }[kind] + String(i + 1).padStart(2, "0"), kind, reading: reading.join(" "), units: e.best.map(u => u[0] < 0), meaning: meaning.join(" | "), cut, share: e.w / Z, change: ch.join("; ") || "none", other: other.join("; "), similar: similar.join("; ") };
+    return { id: { text: "T", names: "N", mixed: "M" }[kind] + String(i + 1).padStart(2, "0"), kind, reading: reading.join(" "), units: e.best.map(u => u[0] < 0), meaning: meaning.join(" | "), cut, share: e.w / Z, change: ch.join("; ") || "none", found, other: other.join("; "), similar: similar.join("; ") };
   }
   chance(problem, progress = () => {}) { // joint comparison with the same signs in random order (normal text model)
-    const score = p => { let z = 0; for (const s of settings(p, 400).list.slice(0, CONFIG.SHUFFLE_SETTINGS)) z += s.w * this.total("text", s, 0); return z; };
+    this.words.use(problem.language || "both"); const score = p => { let z = 0; for (const s of settings(p, 400).list.slice(0, CONFIG.SHUFFLE_SETTINGS)) z += s.w * this.total("text", s, 0); return z; };
     const read = []; problem.lines.forEach((l, i) => l.forEach((s, j) => { if (norm(s.values)[0][0]) read.push([i, j]); }));
     const o = score(problem), r = rng(CONFIG.SEED + 1); let n = 0;
     for (let k = 0; k < CONFIG.SHUFFLES; k++) {
