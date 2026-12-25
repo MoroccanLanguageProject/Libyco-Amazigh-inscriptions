@@ -17,6 +17,6 @@
 - The sentences are modern encyclopedia articles translated from English. Their words suit an old inscription less well than those of a dictionary. The spelling is not regular, and some borrowings remain.
 - Only about 1,040 forms have a meaning. About 760 of these start with `≈`: they were found automatically by comparing the sentences with their English translation, and **many are wrong**. The others were written by hand and have not been checked by a specialist.
 
-**Tuareg, all regions.** For this choice the page adds the words of this folder and of [`../tuareg/`](../tuareg/) together in the visitor's browser. The files stay apart because their licences differ. A table made with it contains words under both licences, so it may not be used commercially.
+**How the website uses it.** The page has one Tuareg choice. It joins the words of this folder and of [`../tuareg/`](../tuareg/) in the visitor's browser, and scales the counts so that both sources have the same total weight. The Mali sentences have about 138,000 words in all and the Niger dictionary about 59,000, so without this the modern sentences would dominate. The rule was fixed before any result with it was seen. The files stay apart because their licences differ. A table made with them contains words under both licences, so it may not be used commercially.
 
 `code/website/tuareg_west_model.py` writes the files.

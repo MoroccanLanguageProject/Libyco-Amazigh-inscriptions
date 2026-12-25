@@ -33,7 +33,7 @@ class WordModel {
     let p = 0; const vi = () => { let x = 0, s = 0, b; do { b = pairs[p++]; x |= (b & 127) << s; s += 7; } while (b & 128); return x; };
     this.po = new Int32Array(V + 1); const pa = [], pc = [];
     for (let i = 0; i < V; i++) { const n = vi(); let l = 0; for (let j = 0; j < n; j++) { l += vi(); pa.push(l); pc.push(vi()); } this.po[i + 1] = pa.length; }
-    this.pa = Int32Array.from(pa); this.pc = Float64Array.from(pc); this.al = []; this.L = []; this.use("both");
+    this.pa = Int32Array.from(pa); this.pc = Float64Array.from(pc, v => v / (meta.pairScale || 1)); this.al = []; this.L = []; this.use("both");
   }
   use(language) { // both, southern or central: the words that may appear
     if (language === this.language) return; this.language = language; const bit = { southern: 1, central: 2 }[language] || 3, m = this.meta; let N = m.restN, K = m.restV; this.by = new Map();
@@ -210,7 +210,7 @@ class Engine {
       }
     });
     const only = e.best.filter(u => u[0] >= 0).map(u => u[0]), names = q => ["", "Southern", "Central"][q], part = q => { const l = [...new Set(only.filter(b => W.lang[b] === q).map(b => W.word[b]))]; return l.length ? names(q) + " list only: " + l.join(", ") : ""; };
-    const found = only.length ? [part(1), part(2)].filter(Boolean).join("; ") || (/^tuareg/.test(this.words.language) ? "" : "both lists") : "";
+    const found = only.length ? [part(1), part(2)].filter(Boolean).join("; ") || (this.words.language === "tuareg" ? "" : "both lists") : "";
     const ch = []; s.c.forEach((k, f) => { if (k) { const q = S.flat[f], v = q.v[k][0]; ch.push("line " + (q.i + 1) + ", sign " + (q.j + 1) + (v ? " = " + up(v) : " not read")); } });
     if (s.od.swap) ch.push("lines in reverse order"); s.od.rev.forEach((v, l) => { if (v) ch.push("line " + (l + 1) + " read backwards"); });
     return { id: { text: "T", names: "N", mixed: "M" }[kind] + String(i + 1).padStart(2, "0"), kind, reading: reading.join(" "), units: e.best.map(u => u[0] < 0), meaning: meaning.join(" | "), cut, share: e.w / Z, change: ch.join("; ") || "none", found, other: other.join("; "), similar: similar.join("; ") };

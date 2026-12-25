@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id), up = s => s.toUpperCase(), el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight", tuareg_all: "Tuareg of all regions covered", tuareg_west: "Tuareg of Mali, the Ahaggar and the Aïr", tuareg: "Tuareg of Niger (Tamajaq)" },
+const SIGN = Object.fromEntries(SIGNS.map(s => [s.id, s])), LANGS = { both: "Southern and Central Tamazight", southern: "Southern Tamazight", central: "Central Tamazight", tuareg: "Tuareg (all regions)" },
   // the licence asks for this text wherever words of the dictionary are shared
   TUAREG_NOTICE = "Tuareg words: resource derived from the dictionary dilaf_tmh_fra_v1.3.xml, hosted by the website DiLAF, www.dilaf.org (Soutéba, Dictionnaire tamajaq-français, 2007), CC BY-NC-SA 2.0, changed. The Tuareg words and meanings may be shared only under the same licence, and not for commercial use", WEST_NOTICE = "Tuareg words of Mali: from the Tamasheq sentences of OLDI Seed (NLLB Team and Open Language Data Initiative), CC BY-SA 4.0, changed. Words of the Ahaggar and the Aïr: ASJP Database, Numeral Systems of the World's Languages (CC BY 4.0) and Wiktionary (CC BY-SA 4.0). Meanings with ≈ were found automatically from the English translation and are often wrong", CASES = { text: "Normal text", names: "Names only", mixed: "Words and names" }, VERDICTS = ["", "Plausible", "Needs a change", "Unlikely", "Impossible"], STORE = "libyco-amazigh-text";
 const COLUMNS = [["id", "No."], ["reading", "Reading"], ["meaning", "Word by word"], ["cut", "Division of the signs"], ["share", "Weight in its list"], ["change", "Changes to the text entered"], ["found", "Word list"], ["other", "Other words for the same signs"], ["similar", "Similar known names"], ["verdict", "Verdict"], ["note", "Note"]];
@@ -72,7 +72,7 @@ $("addLine").onclick = () => { state.lines.push([]); line = state.lines.length -
 $("clear").onclick = () => { if (!state.lines.some(l => l.length) || confirm("Clear the whole text?")) { state = { ...state, name: "", lines: [[], []] }; line = 0; changed(); } };
 $("example").onclick = async () => {
   if (state.lines.some(l => l.length) && !confirm("Replace the current text with the Tazzarine example?")) return;
-  let image = false; try { const r = await fetch(EXAMPLE.image + "?v=5"); image = r.ok && await openImage(await r.blob()); } catch (e) { /* the text alone is still useful */ }
+  let image = false; try { const r = await fetch(EXAMPLE.image + "?v=6"); image = r.ok && await openImage(await r.blob()); } catch (e) { /* the text alone is still useful */ }
   if (!image) $("removeImage").onclick();
   state = { name: EXAMPLE.name, table: "old", mine: {}, lines: [] }; state.lines = EXAMPLE.lines.map((l, i) => l.map((id, j) => ({ ...fromSign(id), ...(image ? { box: [...EXAMPLE.boxes[i][j]] } : {}) }))); turned = false; line = 0; keyboard(); changed();
   if (image) tell("Tazzarine, southern Morocco. Our own drawing, after Pichler and Rodrigue (2003). Two lines, read from bottom to top. Select a box to change its sign."); else say("The example text is open, but its image could not be loaded.");
@@ -146,7 +146,8 @@ function figure(S) { // the image for the PDF; with S, the signs are boxed and n
 // ---- search ----
 const radio = n => document.querySelector(`input[name=${n}]:checked`).value;
 const options = () => ({ language: radio("language"), cases: [...document.querySelectorAll("input[name=case]:checked")].map(c => c.value), directions: radio("directions"), crossing: radio("crossing"), limit: +$("limit").value, nameShare: $("nameShare").value / 100 });
-function setOptions(o) { if (!o) return; if (Array.isArray(o.cases)) document.querySelectorAll("input[name=case]").forEach(c => c.checked = o.cases.includes(c.value)); for (const n of ["language", "directions", "crossing"]) { const r = [...document.querySelectorAll(`input[name=${n}]`)].find(q => q.value === o[n]); if (r) r.checked = true; } if ([10, 25, 50, 100].includes(o.limit)) $("limit").value = o.limit; if (o.nameShare >= .05 && o.nameShare <= .6) { $("nameShare").value = Math.round(o.nameShare * 100); $("nameOut").textContent = $("nameShare").value + "%"; } }
+function setOptions(o) { if (!o) return; if (/^tuareg_/.test(o.language)) o = { ...o, language: "tuareg" }; // older saved files
+  if (Array.isArray(o.cases)) document.querySelectorAll("input[name=case]").forEach(c => c.checked = o.cases.includes(c.value)); for (const n of ["language", "directions", "crossing"]) { const r = [...document.querySelectorAll(`input[name=${n}]`)].find(q => q.value === o[n]); if (r) r.checked = true; } if ([10, 25, 50, 100].includes(o.limit)) $("limit").value = o.limit; if (o.nameShare >= .05 && o.nameShare <= .6) { $("nameShare").value = Math.round(o.nameShare * 100); $("nameOut").textContent = $("nameShare").value + "%"; } }
 const problem = () => ({ lines: state.lines.filter(l => l.length).map(l => l.map(s => ({ values: s.values }))), ...options() }), key = () => JSON.stringify(problem());
 const say = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); };
 function why() {
@@ -157,7 +158,7 @@ function why() {
 }
 function gate() { const w = why(); $("run").disabled = !!w || busy; if (!busy) say(w); }
 $("confirm").onchange = gate; document.querySelectorAll(".options input,.options select").forEach(i => i.addEventListener("change", () => { gate(); if (result) $("stale").hidden = ran === key(); })); $("nameShare").oninput = e => $("nameOut").textContent = e.target.value + "%";
-const worker = new Worker("worker.js?v=5"); let asked = "";
+const worker = new Worker("worker.js?v=6"); let asked = "";
 worker.onerror = () => { busy = false; say("The search could not start. Reload the page and try again.", true); };
 worker.onmessage = ({ data: m }) => {
   if (m.type === "ready") { ready = true; gate(); return; }
@@ -196,7 +197,7 @@ function drawResults() {
 // ---- export ----
 const signsText = () => result.lines.map((l, i) => `Line ${i + 1}: ` + l.map(s => { const v = share(s.values); return v.length > 1 ? "(" + v.map(q => (q[0] ? up(q[0]) : "not read") + " " + Math.round(q[1] * 100) + "%").join(" / ") + ")" : label(v[0][0]); }).join(" "));
 const optionText = () => { const o = result.options; return [`Kinds of text: ${o.cases.map(c => CASES[c].toLowerCase()).join(", ")}`, `Language: ${LANGS[o.language]}`, `Reading order: ${o.directions === "all" ? "all directions and line orders" : "as entered"}`, `Words over a line end: ${{ both: "not sure", yes: "allowed", no: "not allowed" }[o.crossing]}`, `Share of names in mixed texts: ${Math.round(o.nameShare * 100)}%`]; };
-const notices = () => ({ tuareg: [TUAREG_NOTICE], tuareg_west: [WEST_NOTICE], tuareg_all: [TUAREG_NOTICE, WEST_NOTICE] })[result.options.language] || [];
+const notices = () => result.options.language === "tuareg" ? [TUAREG_NOTICE, WEST_NOTICE] : [];
 const allRows = () => result.options.cases.flatMap(k => result.cases[k].rows.map(r => ({ ...r, kind: CASES[k], ...(result.review[r.id] || {}) })));
 const fileName = x => (state.name ? state.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" : "") + "candidate-readings." + x;
 $("csv").onclick = () => {
