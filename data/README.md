@@ -1,0 +1,13 @@
+# Data sources
+
+`get_data.sh` downloads these at the versions used for the paper. They are not copied into this repository, because each has its own terms. **Check them before any reuse, above all commercial use.**
+
+| Source | Used for | Terms stated by the source |
+| --- | --- | --- |
+| [English–Amazigh (Tachelhit) dictionary](https://github.com/madinal/english-amazigh-dictionary) | Southern Tamazight words and sentences | MIT |
+| [Tamazight NLP dataset](https://github.com/Abdeljalil-Ounaceur/Tamazight-NLP-dataset) | Central Tamazight words | No licence file; see its README |
+| [Awal](https://github.com/Lakhouane-Mehdi/awal-dictionary-source), dictionary of C. Erickson and I. Barda | Central Tamazight words | Code: all rights reserved. Dictionary: its authors' own terms |
+| [Amazigh conjugation dataset](https://github.com/agnagay/Amazigh-conjugation-dataset) | Verb forms | CC BY 4.0 |
+| [Tamajaq OntoLex](https://github.com/JehadOumer/Tamajaq-Ontolex-Project), DiLAF dictionary | Tuareg words | No licence file; see its README |
+| [Tamasheq–English–French corpus](https://github.com/mmorrisj/Tamasheq-English-French) | Tuareg words and sentences | Academic, non-commercial use only |
+| [NLTK udhr2](https://github.com/nltk/nltk_data) | Control languages | See NLTK data |

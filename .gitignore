@@ -1,0 +1,11 @@
+__pycache__/
+*.so
+*.pyc
+data/*
+!data/README.md
+!data/get_data.sh
+code/*.json
+code/*/*.json
+code/*/*.csv
+code/*.png
+code/*/*.png
