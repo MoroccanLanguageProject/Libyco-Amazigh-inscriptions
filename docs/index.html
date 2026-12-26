@@ -6,7 +6,7 @@
 <title>Libyco-Amazigh inscriptions: candidate readings</title>
 <meta name="description" content="Enter a Libyco-Amazigh inscription sign by sign and get a ranked list of candidate readings to check.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23263c80'/%3E%3Cg stroke='%23fff' stroke-width='2.6' fill='none' stroke-linecap='round'%3E%3Ccircle cx='16' cy='9' r='4'/%3E%3Cpath d='M11 19h10M11 25h10'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -81,6 +81,9 @@
         <label class="check"><input type="radio" name="language" value="tuareg"> Tuareg (all regions)</label>
         <p class="hint">Mostly words of Niger and Mali, few of the Ahaggar and the Aïr. Many Tuareg meanings are in French. Those with ≈ were found automatically and are often wrong.</p>
       </fieldset>
+      <fieldset id="small"><legend>Small words that may appear</legend>
+        <p class="hint">Untick a kind to leave its words out of the search. Joined words such as <i>dar-s</i>, “at his place”, count as pronoun and preposition.</p>
+      </fieldset>
       <fieldset><legend>Reading order</legend>
         <label class="check"><input type="radio" name="directions" value="entered" checked> As entered</label>
         <label class="check"><input type="radio" name="directions" value="all"> Also try the other directions and line orders</label>
@@ -123,8 +126,9 @@
   <p>Sign tables: ancient signs after J.-B. Chabot (1940) as listed by <a href="https://mnamon.sns.it/index.php?page=Simboli&amp;id=47&amp;lang=en">Mnamon</a> and W. Pichler (2007); Tuareg letters after M. Aghali-Zakara (1993) as listed by <a href="https://en.wikipedia.org/wiki/Tifinagh">Wikipedia</a>, with shapes after the regional <a href="https://github.com/notofonts/tifinagh">Noto Sans Tifinagh</a> fonts.</p>
   <p>Your image and your text are not sent anywhere: everything runs in your browser. Please do not publish the exact position of a site that is not protected.</p>
 </footer>
-<script src="signs.js?v=6"></script>
-<script src="detect.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="signs.js?v=7"></script>
+<script src="small-words.js?v=7"></script>
+<script src="detect.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

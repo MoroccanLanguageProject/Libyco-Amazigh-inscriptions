@@ -35,9 +35,9 @@ class WordModel {
     for (let i = 0; i < V; i++) { const n = vi(); let l = 0; for (let j = 0; j < n; j++) { l += vi(); pa.push(l); pc.push(vi()); } this.po[i + 1] = pa.length; }
     this.pa = Int32Array.from(pa); this.pc = Float64Array.from(pc, v => v / (meta.pairScale || 1)); this.al = []; this.L = []; this.use("both");
   }
-  use(language) { // both, southern or central: the words that may appear
-    if (language === this.language) return; this.language = language; const bit = { southern: 1, central: 2 }[language] || 3, m = this.meta; let N = m.restN, K = m.restV; this.by = new Map();
-    for (let i = 0; i < this.V; i++) if (this.lang[i] & bit) { N += this.freq[i]; K++; const l = this.by.get(this.keys[i]); if (l) l.push(i); else this.by.set(this.keys[i], [i]); }
+  use(language, without = 0) { // both, southern or central: the words that may appear. without: kinds of small words left out, as in small-words.js
+    if (language === this.language && without === this.without) return; this.language = language; this.without = without; const bit = { southern: 1, central: 2 }[language] || 3, m = this.meta; let N = m.restN, K = m.restV; this.by = new Map();
+    for (let i = 0; i < this.V; i++) if (this.lang[i] & bit && !(this.kinds && this.kinds[i] & without)) { N += this.freq[i]; K++; const l = this.by.get(this.keys[i]); if (l) l.push(i); else this.by.set(this.keys[i], [i]); }
     for (let i = 0; i < this.V; i++) this.mp[i] = m.mu * (this.freq[i] + m.alpha) / (N + m.alpha * K);
   }
   count(a, b) { let lo = this.po[b], hi = this.po[b + 1]; const e = hi; while (lo < hi) { const m = lo + hi >> 1; if (this.pa[m] < a) lo = m + 1; else hi = m; } return lo < e && this.pa[lo] === a ? this.pc[lo] : 0; }
@@ -172,7 +172,7 @@ class Engine {
     return Math.max(W.forward(s.x, brk, pn, rho, true, true) - W.forward(s.x, brk, pn, rho, true, false) - W.forward(s.x, brk, pn, rho, false, true), 0) / this.mixedShare(rho);
   }
   search(problem, progress = () => {}) {
-    this.words.use(problem.language || "both"); const rho = problem.nameShare || CONFIG.NAME_SHARE, S = settings(problem, CONFIG.MAX_SETTINGS), kinds = problem.cases, R = {}, work = kinds.length * (S.list.length + CONFIG.KEEP); let done = 0;
+    this.words.use(problem.language || "both", problem.without || 0); const rho = problem.nameShare || CONFIG.NAME_SHARE, S = settings(problem, CONFIG.MAX_SETTINGS), kinds = problem.cases, R = {}, work = kinds.length * (S.list.length + CONFIG.KEEP); let done = 0;
     const list = S.list.slice(0, CONFIG.MAX_SETTINGS), W = this.words;
     for (const kind of kinds) {
       const z = list.map(s => { if (++done % 20 === 0) progress(done / work); return s.w * this.total(kind, s, rho); }); const Z = z.reduce((a, b) => a + b, 0);
@@ -216,7 +216,7 @@ class Engine {
     return { id: { text: "T", names: "N", mixed: "M" }[kind] + String(i + 1).padStart(2, "0"), kind, reading: reading.join(" "), units: e.best.map(u => u[0] < 0), meaning: meaning.join(" | "), cut, share: e.w / Z, change: ch.join("; ") || "none", found, other: other.join("; "), similar: similar.join("; ") };
   }
   chance(problem, progress = () => {}) { // joint comparison with the same signs in random order (normal text model)
-    this.words.use(problem.language || "both"); const score = p => { let z = 0; for (const s of settings(p, 400).list.slice(0, CONFIG.SHUFFLE_SETTINGS)) z += s.w * this.total("text", s, 0); return z; };
+    this.words.use(problem.language || "both", problem.without || 0); const score = p => { let z = 0; for (const s of settings(p, 400).list.slice(0, CONFIG.SHUFFLE_SETTINGS)) z += s.w * this.total("text", s, 0); return z; };
     const read = []; problem.lines.forEach((l, i) => l.forEach((s, j) => { if (norm(s.values)[0][0]) read.push([i, j]); }));
     const o = score(problem), r = rng(CONFIG.SEED + 1); let n = 0;
     for (let k = 0; k < CONFIG.SHUFFLES; k++) {

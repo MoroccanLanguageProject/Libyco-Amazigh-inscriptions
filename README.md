@@ -20,7 +20,7 @@ You give it the signs of an inscription, and it returns a table of candidate rea
 
 ![The table of Tuareg letters](docs/guide/2-sign-tables.png)
 
-**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, both, or Tuareg, which joins words from several regions. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
+**4. Choose the options and search.** Say whether the text may be normal text, names, or both. Choose Southern Tamazight, Central Tamazight, both, or Tuareg, which joins words from several regions. You can leave out pronouns, prepositions or adverbs of place by unticking them under **Small words that may appear**. If you are not sure of the direction, let the program try the others. Then tick **I have checked every sign and every line** and select **Find candidate readings**.
 
 ![The search options](docs/guide/3-options.png)
 
@@ -49,6 +49,7 @@ You give it the signs of an inscription, and it returns a table of candidate rea
 - **It cannot read most photos of rock.** It finds signs in clean drawings and tracings, and knows 22 of the 83 signs. With a photo, enter the signs yourself while the image stays beside the text.
 - **Its Tuareg is small.** The two sources count equally. It has about 10,000 word forms from Niger and 5,000 from Mali, against about 97,000 for Southern and Central Tamazight. The Ahaggar and the Aïr have only a few dozen words each. Meanings from Niger are mostly in French. Most words from Mali have no meaning, and those marked ≈ are automatic guesses.
 - **The language you choose changes the comparison with chance.** With the Tazzarine example and all reading orders, p = 0.070 for Tuareg. With the words of Niger alone it was 0.035, which would look like a match, and with those of Mali alone 0.64. This is why Tuareg is now a single choice. Choose the language before you see results.
+- **So do the small words you leave out.** With the Tazzarine example in Southern and Central Tamazight, p goes from 0.070 to 0.040 without prepositions and to 0.165 without pronouns. Untick a kind for a linguistic reason, before you see results. The lists were made by hand and have not been checked by a specialist. You can correct them in [`small-words.js`](docs/small-words.js).
 - **A search takes at most 40 signs.** Search a longer text line by line.
 
 ## Contents

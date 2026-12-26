@@ -1,10 +1,10 @@
 // Runs the search away from the page, so that the page stays responsive.
-importScripts("engine.js?v=6");
+importScripts("engine.js?v=7", "small-words.js?v=7");
 const engines = {}, loads = {}; // the two Tuareg word files are loaded when Tuareg is chosen
 const SETS = { tuareg: "tuareg/+tuareg_west/" };
 const load = set => loads[set] ??= (async () => {
   if (set.includes("+")) { const [a, b] = await Promise.all(set.split("+").map(load)); return engines[set] = new Engine(...both(a, b), a.namesText); }
-  const get = async (f, how) => { const r = await fetch("model/" + f + "?v=6"); if (!r.ok) throw new Error("Could not load " + f); return r[how](); };
+  const get = async (f, how) => { const r = await fetch("model/" + f + "?v=7"); if (!r.ok) throw new Error("Could not load " + f); return r[how](); };
   const [w, p, m, n] = await Promise.all([get(set + "words.txt", "text"), get(set + "pairs.bin", "arrayBuffer"), get(set + "meta.json", "json"), get("names.json", "json")]);
   return engines[set] = Object.assign(new Engine(w, new Uint8Array(p), m, n), { namesText: n });
 })().catch(e => { delete loads[set]; throw e; });
@@ -29,6 +29,7 @@ load("").then(e => postMessage({ type: "ready", words: e.words.V, names: e.names
 onmessage = async ({ data }) => {
   let engine; try { engine = await load(SETS[data.problem.language] || ""); } catch (e) { postMessage({ type: "error", id: data.id, message: e.message }); return; }
   let last = 0; const progress = v => { const t = Date.now(); if (t - last > 80) { last = t; postMessage({ type: "progress", id: data.id, job: data.job, value: v }); } };
+  engine.words.kinds ??= smallWordKinds(engine.words.word, data.problem.language === "tuareg");
   try { postMessage({ type: "done", id: data.id, job: data.job, result: engine[data.job](data.problem, progress) }); }
   catch (e) { postMessage({ type: "error", id: data.id, message: e.message }); }
 };
